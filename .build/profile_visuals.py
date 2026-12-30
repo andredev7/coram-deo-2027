@@ -577,7 +577,7 @@ accessibility_script = r"""
     endVerse:match[4]?Number(match[4]):null
    };
   }
-  if(window.ONE_CHAPTER_BOOKS?.has(reference)){
+  if(ONE_CHAPTER_BOOKS?.has(reference)){
    return {book:reference,startChapter:1,endChapter:1,startVerse:1,endVerse:null};
   }
   return null;
@@ -585,7 +585,7 @@ accessibility_script = r"""
  const bookCache=new Map();
  const fetchBook=(book)=>{
   if(bookCache.has(book))return bookCache.get(book);
-  const id=window.BIBLE_API_BOOK?.[book];
+  const id=BIBLE_API_BOOK?.[book];
   if(!id)return Promise.reject(new Error('Não encontrei o livro bíblico '+book+'.'));
   const url='https://raw.githubusercontent.com/maatheusgois/bible/main/versions/pt-br/acf/'+id+'/'+id+'.json';
   const promise=fetch(url).then(response=>{
