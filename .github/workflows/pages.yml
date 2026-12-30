@@ -1,4 +1,5 @@
 name: Publicar Coram Deo 2027
+
 on:
   push:
     branches: ["main"]
@@ -23,19 +24,43 @@ jobs:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
+      - name: Preparar arquivos do PWA
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site/assets
+
+          cat \
+            .build/index-01.b64 .build/index-01b.b64 \
+            .build/index-02.b64 .build/index-03.b64 \
+            .build/index-04.b64 .build/index-04b.b64 \
+            .build/index-05.b64 .build/index-06.b64 \
+            .build/index-07.b64 .build/index-08.b64 \
+            | base64 --decode > /tmp/coram-index.html.gz
+          gzip -t /tmp/coram-index.html.gz
+          gzip --decompress --stdout /tmp/coram-index.html.gz > site/index.html
+
+          cat .build/logo-01.b64 .build/logo-02.b64 .build/logo-03.b64 \
+            | base64 --decode > site/assets/coram-deo-logo.webp
+          cat .build/icon-192.b64 | base64 --decode > site/assets/icon-192.png
+          cat .build/icon-512-01.b64 .build/icon-512-02.b64 \
+            | base64 --decode > site/assets/icon-512.png
+
+          cp manifest.webmanifest supabase-config.js sw.js site/
+          touch site/.nojekyll
+
+          test -s site/index.html
+          test -s site/supabase-config.js
+          test -s site/manifest.webmanifest
+          test -s site/sw.js
+          test -s site/assets/coram-deo-logo.webp
+          test -s site/assets/icon-192.png
+          test -s site/assets/icon-512.png
+          grep -q "aulwxcaicgwdaptwqfzp.supabase.co" site/supabase-config.js
+          echo "PWA montado e validado."
+
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
-
-      - name: Preparar arquivos do aplicativo
-        run: |
-          mkdir -p site extracted
-          unzip -q coram-deo-site.zip -d extracted
-          cp -R extracted/coram_deo_pwa/. site/
-          touch site/.nojekyll
-          test -f site/index.html
-          test -f site/supabase-config.js
-          test -f site/manifest.webmanifest
-          test -f site/sw.js
 
       - name: Enviar artefato do site
         uses: actions/upload-pages-artifact@v3
