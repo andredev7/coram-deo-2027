@@ -169,7 +169,7 @@ handlers = """  const avatarInput=$('avatarInput');
    showAvatarMessage('Preparando e enviando sua foto…','success');
    try{await uploadProfileAvatar(file);}
    catch(error){showAvatarMessage(error?.message||'Não foi possível enviar a foto. Tente novamente.','error');}
-   
+   finally{if(button)button.disabled=false;avatarInput.value='';}
   });
   const removeAvatar=$('removeAvatarBtn');
   if(removeAvatar)removeAvatar.addEventListener('click',async()=>{
