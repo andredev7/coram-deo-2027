@@ -88,6 +88,7 @@ jobs:
           grep -q "medal-tier-365" site/index.html
           grep -q "uploadProfileAvatar" site/index.html
           grep -q "avatarCropPosition" site/index.html
+          grep -q "avatarZoom" site/index.html
           grep -q "hero-subtitle-readable" site/index.html
           grep -q "pageshow" site/index.html
           ! grep -q "adminInviteForm" site/index.html
