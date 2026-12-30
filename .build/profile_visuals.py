@@ -1089,7 +1089,7 @@ medal_toast_script = r"""
 </script>
 """
 if 'coramMedalToastInstalled' not in h:
-    h = h.replace("</body>", medal_toast_script + "\\n</body>", 1)
+    h = h.replace("</body>", medal_toast_script + "\n</body>", 1)
 if 'coramMedalToastInstalled' not in h or 'window.toggle.__coramMedalWrapped' not in h:
     raise SystemExit("Validação da notificação de medalha falhou.")
 p.write_text(h, encoding="utf-8")
