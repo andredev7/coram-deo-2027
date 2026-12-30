@@ -287,13 +287,40 @@ h = h.replace(
 
 ux_css = """
 @media(max-width:760px){
- .top{padding:10px 16px 11px!important;border-radius:0 0 15px 15px!important;min-height:0!important}
- .sidebar-intro{display:none!important}
- .brand-logo{width:86px!important;max-height:38px!important;object-fit:contain}
- .brand-caption{font-size:8px!important}
+ .top{padding:18px 20px 22px!important;border-radius:0 0 20px 20px!important;min-height:0!important}
+ .brand{gap:13px!important}
+ .brand-logo{width:120px!important;max-width:38vw!important;max-height:58px!important;object-fit:contain}
+ .brand-caption{font-size:10px!important;line-height:1.45!important;letter-spacing:.12em!important;max-width:160px!important}
+ .sidebar-intro{display:block!important;margin-top:19px!important}
+ .top .eyebrow{font-size:10px!important;letter-spacing:.14em!important;margin-bottom:8px!important}
+ .top h1{font-size:32px!important;line-height:1.1!important}
+ .top p{font-size:13px!important;line-height:1.5!important;margin-top:8px!important}
+ .nav button{min-height:66px!important;padding:9px 3px!important;gap:6px!important}
+ .nav button .nav-icon{width:26px!important;height:25px!important;font-size:20px!important}
+ .nav button svg{width:22px!important;height:22px!important}
+ .nav button .nav-text{font-size:10px!important;line-height:1.2!important;max-width:100%;overflow-wrap:anywhere}
+ .content{padding-top:28px!important}
+ .page-heading h2{font-size:36px!important}.page-heading p{font-size:12px!important;line-height:1.5!important}.page-kicker{font-size:10px!important}
+ .datebar{padding:12px 13px!important}.datebar strong{font-size:10px!important;letter-spacing:.07em!important}.datebar select{font-size:12px!important;min-height:42px!important}
+ .label{font-size:10px!important;letter-spacing:.11em!important}.card h2{font-size:20px!important;line-height:1.25!important}.ref{font-size:17px!important}
+ .check{font-size:13px!important;min-height:46px!important}.proghead{font-size:13px!important;gap:8px}.progress-link{padding:13px!important}
+ .sectiontitle{font-size:26px!important}.monthrow button{font-size:11px!important;min-height:40px!important}.plan-header span{font-size:8px!important}
+ .dayrow{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important;padding:8px 0!important}
+ .daynum{min-height:70px!important;font-size:12px!important}.reading-cell{min-height:70px!important;padding:10px 7px 8px!important}
+ .reading-kicker{font-size:8px!important;letter-spacing:.06em!important}.reading-cell .scripture-link{font-size:11.5px!important;line-height:1.3!important}
+ .peek-btn{width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;font-size:13px!important;margin-left:3px!important}
+ .community-banner h2{font-size:28px!important}.community-banner p{font-size:12px!important;line-height:1.5!important}.member-meta{font-size:11px!important}
+ .muted{font-size:13px!important;line-height:1.55!important}
+}
+@media(max-width:380px){
+ .top{padding-left:16px!important;padding-right:16px!important}.brand-logo{width:108px!important;max-width:34vw!important}.brand-caption{font-size:9px!important}
+ .nav button .nav-text{font-size:9.5px!important}.dayrow{grid-template-columns:32px minmax(0,1fr) minmax(0,1fr)!important;gap:4px!important}
+ .reading-cell .scripture-link{font-size:10.5px!important}
 }
 .peek-btn{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;font-size:16px!important;margin-left:4px!important}
 #todaycards>.check{grid-column:1/-1;margin:0 0 10px}
+.profile-settings{margin:14px 0 20px}
+.a11y-help{font-size:13px!important}.accessibility-panel .a11y-group legend{font-size:14px}.accessibility-panel .a11y-rate{font-size:13px}
 """
 h = h.replace("</style>", ux_css + "\n</style>", 1)
 
@@ -392,9 +419,9 @@ p.write_text(h, encoding='utf-8')
 h = p.read_text(encoding="utf-8")
 
 accessibility_css = """
-.accessibility-toggle{position:fixed;right:22px;bottom:22px;z-index:31;border:2px solid #fff;background:#76232d;color:#fff;border-radius:999px;padding:12px 17px;min-height:48px;box-shadow:0 7px 24px #321d1b35;font:800 13px/1.2 system-ui,sans-serif;cursor:pointer}
+.accessibility-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:1px solid #d8c4b7;background:#fffdfa;color:#76232d;border-radius:13px;padding:14px 16px;min-height:54px;box-shadow:0 4px 14px #321d1b0c;font:800 14px/1.3 system-ui,sans-serif;cursor:pointer}
 .accessibility-toggle:focus-visible,.accessibility-panel button:focus-visible,.accessibility-panel select:focus-visible{outline:3px solid #d5a64b;outline-offset:3px}
-.accessibility-panel{position:fixed;right:22px;bottom:82px;z-index:32;width:min(390px,calc(100vw - 28px));max-height:min(72vh,680px);overflow:auto;padding:19px;background:#fffdfa;border:2px solid #d8c4b7;border-radius:18px;box-shadow:0 18px 55px #26141235;color:#2b2020}
+.accessibility-panel{position:relative;right:auto;bottom:auto;z-index:2;width:100%;max-height:none;overflow:visible;margin-top:10px;padding:17px;background:#fffdfa;border:2px solid #d8c4b7;border-radius:15px;box-shadow:0 8px 22px #26141212;color:#2b2020}
 .accessibility-panel[hidden]{display:none!important}
 .a11y-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .a11y-head h2{font:700 20px/1.2 system-ui,sans-serif;margin:0;color:#76232d}
@@ -435,8 +462,9 @@ if "accessibility-toggle{" not in h:
     h = h.replace("</style>", accessibility_css + "\n</style>", 1)
 
 accessibility_html = """
-<button class="accessibility-toggle" id="accessibilityToggle" type="button" aria-controls="accessibilityPanel" aria-expanded="false">Acessibilidade</button>
-<aside class="accessibility-panel" id="accessibilityPanel" aria-label="Configurações de acessibilidade" hidden>
+<div class="profile-settings">
+ <button class="accessibility-toggle" id="accessibilityToggle" type="button" aria-controls="accessibilityPanel" aria-expanded="false"><span>Configurações de acessibilidade</span><span aria-hidden="true">＋</span></button>
+ <aside class="accessibility-panel" id="accessibilityPanel" aria-label="Configurações de acessibilidade" hidden>
  <div class="a11y-head"><h2>Acessibilidade</h2><button class="a11y-close" id="accessibilityClose" type="button" aria-label="Fechar configurações de acessibilidade">×</button></div>
  <fieldset class="a11y-group"><legend>Tamanho do texto</legend>
   <div class="a11y-font-options" role="group" aria-label="Escolha o tamanho do texto">
@@ -452,17 +480,19 @@ accessibility_html = """
    <button class="a11y-primary" id="accessibilitySpeakOt" type="button">Ouvir Antigo Testamento</button>
    <button class="a11y-stop" id="accessibilityStop" type="button" disabled>Parar áudio</button>
   </div>
+  <label class="a11y-rate" for="accessibilityVoice"><span>Voz disponível</span><select id="accessibilityVoice"><option value="">Automática</option></select></label>
   <label class="a11y-rate" for="accessibilityRate"><span>Velocidade da voz</span><select id="accessibilityRate"><option value="0.8">Mais devagar</option><option value="0.95" selected>Normal</option><option value="1.1">Mais rápido</option></select></label>
   <p class="a11y-status" id="accessibilityStatus" role="status" aria-live="polite" aria-atomic="true">Escolha uma leitura para ouvir o texto completo do dia.</p>
  </fieldset>
  <p class="a11y-help"><strong>Para quem usa leitor de tela:</strong> os controles foram preparados para navegação por teclado, TalkBack (Android) e VoiceOver (iPhone). O áudio usa a tradução Almeida Corrigida Fiel (ACF) e precisa de internet.</p>
 </aside>
+</div>
 """
 if 'id="accessibilityToggle"' not in h:
-    insert_at = h.find('<main class="app">')
-    if insert_at < 0:
-        raise SystemExit("Não encontrei a estrutura principal para inserir os controles de acessibilidade.")
-    h = h[:insert_at] + accessibility_html + "\n" + h[insert_at:]
+    profile_anchor = '</button></div><div class="medal-section">'
+    if profile_anchor not in h:
+        raise SystemExit("Não encontrei o final do cartão de perfil para inserir as configurações.")
+    h = h.replace(profile_anchor, '</button></div>' + accessibility_html + '<div class="medal-section">', 1)
 
 accessibility_script = r"""
 <script>
@@ -628,11 +658,39 @@ accessibility_script = r"""
  let speechRate=0.95;
  const rateSelect=document.getElementById('accessibilityRate');
  if(rateSelect)rateSelect.addEventListener('change',()=>{speechRate=Number(rateSelect.value)||0.95;setStatus('Velocidade da voz atualizada.');});
+ const voiceSelect=document.getElementById('accessibilityVoice');
  const speechVoices=()=>window.speechSynthesis?.getVoices?.()||[];
+ const portugueseVoices=()=>speechVoices().filter(item=>/^pt([_-]|$)/i.test(item.lang));
+ const naturalScore=voice=>{
+  const name=(voice.name||'').toLowerCase();
+  return (/natural|neural|online/.test(name)?0:/(google|microsoft)/.test(name)?1:2);
+ };
+ const populateVoices=()=>{
+  if(!voiceSelect)return;
+  const available=portugueseVoices().sort((a,b)=>naturalScore(a)-naturalScore(b)||(a.name||'').localeCompare(b.name||'','pt-BR'));
+  const previous=voiceSelect.value;
+  voiceSelect.innerHTML='<option value="">Automática (melhor disponível)</option>';
+  available.forEach(voice=>{
+   const option=document.createElement('option');option.value=voice.voiceURI;
+   option.textContent=voice.name+(naturalScore(voice)===0?' · natural':'')+' ('+voice.lang+')';
+   voiceSelect.append(option);
+  });
+  let saved='';try{saved=localStorage.getItem('coram-deo-a11y-voice')||'';}catch(e){}
+  const desired=available.some(v=>v.voiceURI===previous)?previous:saved;
+  if(desired&&available.some(v=>v.voiceURI===desired))voiceSelect.value=desired;
+  else if(!voiceSelect.value&&available.length)voiceSelect.value=available[0].voiceURI;
+  if(!available.length)setStatus('Nenhuma voz em português foi encontrada no aparelho. Instale uma voz pt-BR nas configurações do dispositivo.');
+ };
+ if(voiceSelect)voiceSelect.addEventListener('change',()=>{
+  try{localStorage.setItem('coram-deo-a11y-voice',voiceSelect.value);}catch(e){}
+  setStatus(voiceSelect.value?'Voz selecionada.':'Usando a melhor voz disponível automaticamente.');
+ });
+ populateVoices();
+ if('speechSynthesis' in window)window.speechSynthesis.addEventListener?.('voiceschanged',populateVoices);
  const configureUtterance=(utterance)=>{
   utterance.lang='pt-BR';utterance.rate=speechRate;utterance.pitch=1;
-  const voices=speechVoices();
-  const voice=voices.find(item=>/^pt-BR$/i.test(item.lang))||voices.find(item=>/^pt([_-]|$)/i.test(item.lang));
+  const voices=portugueseVoices(),selectedVoice=voiceSelect?.value;
+  const voice=(selectedVoice&&voices.find(item=>item.voiceURI===selectedVoice))||voices.sort((a,b)=>naturalScore(a)-naturalScore(b))[0];
   if(voice)utterance.voice=voice;
  };
  const playChunks=(chunks,label,token,index=0)=>{
@@ -722,3 +780,159 @@ for token in required:
 
 p.write_text(h, encoding="utf-8")
 print("Acessibilidade adicionada: fonte ampliável, contraste, leitor de tela e áudio bíblico completo.")
+
+
+
+# Final accessibility, mobile sizing, admin member photo, and plan editor adjustments.
+h = p.read_text(encoding="utf-8")
+
+# Apply the mobile-first sizing adjustments to the generated HTML.
+mobile_defaults = """
+@media(max-width:760px){
+ .top{padding:18px 20px 22px!important}
+ .brand-logo{width:120px!important;max-width:38vw!important;max-height:58px!important}
+ .brand-caption{font-size:10px!important;line-height:1.45!important;letter-spacing:.12em!important;max-width:160px!important}
+ .sidebar-intro{display:block!important;margin-top:19px!important}
+ .top .eyebrow{font-size:10px!important;margin-bottom:8px!important}
+ .top h1{font-size:32px!important;line-height:1.1!important}
+ .top p{font-size:13px!important;line-height:1.5!important}
+ .nav button{min-height:66px!important;padding:9px 3px!important;gap:6px!important}
+ .nav button .nav-icon{width:26px!important;height:25px!important;font-size:20px!important}
+ .nav button svg{width:22px!important;height:22px!important}
+ .nav button .nav-text{font-size:10px!important;line-height:1.2!important}
+ .content{padding-top:28px!important}
+ .page-heading h2{font-size:36px!important}.page-heading p{font-size:12px!important}.page-kicker{font-size:10px!important}
+ .datebar strong{font-size:10px!important}.datebar select{font-size:12px!important;min-height:42px!important}
+ .label{font-size:10px!important}.card h2{font-size:20px!important}.ref{font-size:17px!important}
+ .check{font-size:13px!important;min-height:46px!important}.proghead{font-size:13px!important}
+ .monthrow button{font-size:11px!important;min-height:40px!important}.plan-header span{font-size:8px!important}
+ .dayrow{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important;padding:8px 0!important}
+ .daynum{min-height:70px!important;font-size:12px!important}.reading-cell{min-height:70px!important;padding:10px 7px 8px!important}
+ .reading-kicker{font-size:8px!important}.reading-cell .scripture-link{font-size:11.5px!important;line-height:1.3!important}
+ .community-banner p{font-size:12px!important}.muted{font-size:13px!important;line-height:1.55!important}
+}
+@media(max-width:380px){
+ .top{padding-left:16px!important;padding-right:16px!important}.brand-logo{width:108px!important;max-width:34vw!important}
+ .brand-caption{font-size:9px!important}.nav button .nav-text{font-size:9.5px!important}
+ .dayrow{grid-template-columns:32px minmax(0,1fr) minmax(0,1fr)!important;gap:4px!important}
+ .reading-cell .scripture-link{font-size:10.5px!important}
+}
+.profile-settings{margin:14px 0 20px}
+"""
+if "mobile-defaults-coram" not in h:
+    h = h.replace("</style>", mobile_defaults + "/* mobile-defaults-coram */\\n</style>", 1)
+
+# Put the accessibility controls inside the member profile, not as a floating action.
+if 'id="accessibilityToggle"' in h and 'class="profile-settings"' not in h:
+    raise SystemExit("O painel de acessibilidade não foi movido para Meu perfil.")
+if 'id="accessibilityToggle"' in h and h.find('id="accessibilityToggle"') < h.find('id="profile"'):
+    raise SystemExit("O painel de acessibilidade ainda está fora de Meu perfil.")
+
+# Let the existing reading functions use administrator overrides from Supabase.
+if "let readingOverrides={};" not in h:
+    state = "let selected=planDateForToday();let month=monthForDate(selected);"
+    if state not in h: raise SystemExit("Estado de data não encontrado.")
+    h = h.replace(state, "let readingOverrides={};"+state, 1)
+get_old = "const $=id=>document.getElementById(id);const get=d=>DATA.find(x=>x.date===d);"
+get_new = "const $=id=>document.getElementById(id);const get=d=>{const base=DATA.find(x=>x.date===d);return base?{...base,...(readingOverrides[d]||{})}:null};"
+if get_old in h: h = h.replace(get_old,get_new,1)
+elif get_new not in h: raise SystemExit("Função get() não encontrada.")
+load_old = "done=(rows||[]).map(r=>r.reading_date);await refreshOwnBadges();"
+load_new = """done=(rows||[]).map(r=>r.reading_date);
+ const {data:overrideRows,error:overrideError}=await supabase.from('reading_plan_overrides').select('reading_date,nt_reading,ot_reading');
+ if(overrideError){console.warn('Não foi possível carregar correções do plano:',overrideError.message);readingOverrides={};}
+ else readingOverrides=Object.fromEntries((overrideRows||[]).map(row=>[row.reading_date,{nt:row.nt_reading,ot:row.ot_reading}]));
+ await refreshOwnBadges();"""
+if load_old in h: h=h.replace(load_old,load_new,1)
+elif "from('reading_plan_overrides').select" not in h: raise SystemExit("Carregamento de progresso não encontrado.")
+month_old="const items=DATA.filter(item=>monthForDate(item.date)===month);"
+if month_old in h:h=h.replace(month_old,"const items=DATA.filter(item=>monthForDate(item.date)===month).map(item=>get(item.date));",1)
+elif "map(item=>get(item.date))" not in h:raise SystemExit("renderMonth não encontrado.")
+
+# Add administrator-only photo removal action to each member card.
+remove_old = """const remove=!admin&&!self?'<button type="button" class="admin-danger" data-admin-remove="'+m.member_id+'">Remover</button>':'';
+  return open+edit+remove+'</div></article>';"""
+remove_new = """const removeAvatar=!admin&&!self&&m.avatar_url?'<button type="button" class="admin-secondary" data-admin-remove-avatar="'+m.member_id+'">Remover foto</button>':'';
+  const remove=!admin&&!self?'<button type="button" class="admin-danger" data-admin-remove="'+m.member_id+'">Remover</button>':'';
+  return open+edit+removeAvatar+remove+'</div></article>';"""
+if remove_old in h:h=h.replace(remove_old,remove_new,1)
+elif "data-admin-remove-avatar" not in h:raise SystemExit("Ações dos membros não encontradas.")
+handler = """host.querySelectorAll('[data-admin-remove]').forEach(btn=>btn.addEventListener('click',async()=>{"""
+photo_handler = """host.querySelectorAll('[data-admin-remove-avatar]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const member=members.find(m=>m.member_id===btn.dataset.adminRemoveAvatar);if(!member)return;
+  if(!confirm('Remover somente a foto de '+member.full_name+'? O acesso e as leituras serão preservados.'))return;
+  btn.disabled=true;
+  try{await callAdmin('remove_avatar',{member_id:member.member_id});}
+  catch(error){showAdminMessage(error.message,'error');btn.disabled=false;return;}
+  showAdminMessage('Foto de '+member.full_name+' removida. O progresso foi preservado.');await renderAdminMembers();await renderCommunity();
+ }));
+ """
+if handler in h and "data-admin-remove-avatar" in h and photo_handler not in h:
+    h=h.replace(handler,photo_handler+handler,1)
+
+# Add a persistent plan editor to the administrator page.
+if 'id="adminPlanSave"' not in h:
+    anchor='<div class="admin-members-head"><h3>Membros cadastrados</h3>'
+    editor="""<div class="admin-invite-card admin-plan-editor" id="adminPlanEditor">
+ <h3>Corrigir plano de leitura</h3>
+ <p>Escolha um dia e ajuste as referências do Novo e do Antigo Testamento. A correção será aplicada para todos os membros. Você pode restaurar o plano original a qualquer momento.</p>
+ <div class="admin-field"><label for="adminPlanDate">Dia do plano</label><input id="adminPlanDate" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-01"></div>
+ <div class="admin-field"><label for="adminPlanNt">Novo Testamento</label><input id="adminPlanNt" maxlength="120" placeholder="Ex.: Mateus 1"></div>
+ <div class="admin-field"><label for="adminPlanOt">Antigo Testamento</label><input id="adminPlanOt" maxlength="120" placeholder="Ex.: Gênesis 1-3"></div>
+ <div class="profile-avatar-actions"><button class="admin-primary" id="adminPlanSave" type="button">Salvar correção</button><button class="admin-secondary" id="adminPlanReset" type="button">Restaurar original</button></div>
+ <div class="admin-message" id="adminPlanMessage" role="status" aria-live="polite"></div>
+</div>
+<div class="admin-members-head"><h3>Membros cadastrados</h3>"""
+    if anchor not in h:raise SystemExit("Cabeçalho de membros não encontrado.")
+    h=h.replace(anchor,editor,1)
+    admin_css=".admin-plan-editor{margin:18px 0 24px}.admin-plan-editor .admin-field{margin:12px 0}.admin-plan-editor .admin-field input{min-height:46px;font-size:14px}.admin-plan-editor .profile-avatar-actions{margin-top:12px}.admin-plan-editor .admin-message{font-size:13px}"
+    h=h.replace("</style>",admin_css+"\\n</style>",1)
+
+# Wire the admin editor to the RLS-protected overrides table.
+if 'id="adminPlanSave"' in h and "const adminPlanEditorReady" not in h:
+    script = """<script>
+const adminPlanEditorReady = (() => {
+ const date=document.getElementById('adminPlanDate'),nt=document.getElementById('adminPlanNt'),ot=document.getElementById('adminPlanOt'),save=document.getElementById('adminPlanSave'),reset=document.getElementById('adminPlanReset'),message=document.getElementById('adminPlanMessage');
+ if(!date||!nt||!ot||!save||!reset||!message)return false;
+ const say=(text,type='success')=>{message.textContent=text;message.className='admin-message show '+type;};
+ const load=()=>{
+  const base=DATA.find(item=>item.date===date.value);
+  if(!base){nt.value='';ot.value='';reset.disabled=true;say('Escolha uma data válida de 2027.','error');return;}
+  const effective=get(date.value)||base;nt.value=effective.nt||'';ot.value=effective.ot||'';
+  reset.disabled=!readingOverrides[date.value];message.className='admin-message';message.textContent='';
+ };
+ date.addEventListener('change',load);
+ save.addEventListener('click',async()=>{
+  if(currentProfile?.is_admin!==true||!supabase)return;
+  const base=DATA.find(item=>item.date===date.value),nextNt=nt.value.trim(),nextOt=ot.value.trim();
+  if(!base){say('Escolha uma data válida de 2027.','error');return;}
+  if(!nextNt||!nextOt||nextNt.length>120||nextOt.length>120){say('Preencha as duas referências (até 120 caracteres cada).','error');return;}
+  save.disabled=true;save.textContent='Salvando…';
+  try{
+   const {error}=await supabase.from('reading_plan_overrides').upsert({reading_date:date.value,nt_reading:nextNt,ot_reading:nextOt,updated_by:currentUser.id},{onConflict:'reading_date'});
+   if(error)throw error;
+   readingOverrides[date.value]={nt:nextNt,ot:nextOt};
+   if(selected===date.value)renderHome();renderMonth();reset.disabled=false;say('Correção salva e aplicada para todos os membros.');
+  }catch(error){console.error('Falha ao corrigir o plano:',error);say(error?.message||'Não foi possível salvar a correção.','error');}
+  finally{save.disabled=false;save.textContent='Salvar correção';}
+ });
+ reset.addEventListener('click',async()=>{
+  if(currentProfile?.is_admin!==true||!supabase)return;
+  if(!readingOverrides[date.value]){load();return;}
+  if(!confirm('Restaurar as referências originais deste dia para todos os membros?'))return;
+  reset.disabled=true;
+  try{
+   const {error}=await supabase.from('reading_plan_overrides').delete().eq('reading_date',date.value);
+   if(error)throw error;
+   delete readingOverrides[date.value];load();if(selected===date.value)renderHome();renderMonth();say('Plano original restaurado para este dia.');
+  }catch(error){say(error?.message||'Não foi possível restaurar o dia.','error');reset.disabled=false;}
+ });
+ load();return true;
+})();
+</script>"""
+    h=h.replace("</body>",script+"\\n</body>",1)
+
+for token in ["reading_plan_overrides","data-admin-remove-avatar","adminPlanSave","accessibilityVoice","Configurações de acessibilidade","naturalScore"]:
+    if token not in h:raise SystemExit("Validação de integração falhou: "+token)
+p.write_text(h,encoding="utf-8")
+print("Ajustes mobile, configurações de acessibilidade, voz e administração integrados.")
