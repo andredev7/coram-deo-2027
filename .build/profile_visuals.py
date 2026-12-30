@@ -216,5 +216,107 @@ h = h.replace("</style>", ".hero-subtitle-readable{font-size:clamp(15px,4vw,18px
 if "hero-subtitle-readable" not in h:
     raise SystemExit("Ajuste da apresentação inicial não foi aplicado.")
 
+
+# Apply final corrections after all build transformations.
+schedule_fixes = [
+ (r'("date": "2027-05-01", "month": "Maio", "day": 1, "nt": )"Lucas 21:20-38"', r'\1"Lucas 21:19-38"'),
+ (r'("date": "2027-05-13", "month": "Maio", "day": 13, "nt": )"João 3:19-38"', r'\1"João 3:19-36"'),
+ (r'("date": "2027-08-01", "month": "Agosto", "day": 1, "nt": "Romanos 4", "ot": )"Salmos 57-58"', r'\1"Salmos 57-59"')
+]
+for pattern, replacement in schedule_fixes:
+ h, changed = re.subn(pattern, replacement, h, count=1)
+ if changed != 1: raise SystemExit("Falha ao corrigir leitura: " + pattern)
+
+community_function = """async function renderCommunity(){
+ if(!supabase||!currentUser)return;
+ const [{data:summary,error:sErr},{data:badges,error:bErr}]=await Promise.all([
+  supabase.from('community_reading_summary').select('user_id,full_name,created_at,avatar_url,completed_days').order('completed_days',{ascending:false}),
+  supabase.from('user_badges').select('user_id,badge_code')
+ ]);
+ if(sErr||bErr){$('memberlist').innerHTML='<p class="muted">Não foi possível carregar a comunidade agora.</p>';return;}
+ const badgeMap=new Map();
+ (badges||[]).forEach(r=>{if(!badgeMap.has(r.user_id))badgeMap.set(r.user_id,[]);badgeMap.get(r.user_id).push(r.badge_code)});
+ const people=(summary||[]).map(p=>({id:p.user_id,name:p.full_name||'Membro da comunidade',days:Number(p.completed_days)||0,codes:badgeMap.get(p.user_id)||[],avatar:p.avatar_url||null})).sort((a,b)=>b.days-a.days||a.name.localeCompare(b.name,'pt-BR'));
+ $('communitycount').textContent=people.length;
+ const countLabel=$('communitycount').nextElementSibling;
+ if(countLabel)countLabel.textContent=people.length===1?'pessoa caminhando junta':'pessoas caminhando juntas';
+ $('communityempty').style.display=people.length?'none':'block';
+ $('memberlist').innerHTML=people.map(m=>memberCard(m.name,m.id===currentUser.id?'Você':'Membro',m.days,m.id===currentUser.id,m.codes,m.avatar)).join('');
+}
+"""
+start = h.find("async function renderCommunity(){")
+end = h.find("\nfunction readingCell(", start)
+if start < 0 or end < 0: raise SystemExit("Não encontrei renderCommunity.")
+h = h[:start] + community_function + h[end:]
+
+button_html = """<button class="check \${done.includes(x.date)?'done':''}" onclick="toggle('\${x.date}')">\${done.includes(x.date)?'✓ Dia concluído':'Marcar o dia como concluído'}</button>"""
+if button_html not in h: raise SystemExit("Botão duplicado não encontrado.")
+h = h.replace(button_html, "", 1)
+pattern = r"(\$\('todaycards'\)\.innerHTML=.*?\.join\(''\);)"
+replacement = r"""\1
+ $('todaycards').insertAdjacentHTML('beforeend', '<button class="check ' + (done.includes(x.date)?'done':'') + '" onclick="toggle(\\''+x.date+'\\')">' + (done.includes(x.date)?'✓ Dia concluído':'Marcar o dia como concluído') + '</button>');"""
+h, count = re.subn(pattern, replacement, h, count=1)
+if count != 1: raise SystemExit("Falha ao adicionar botão único.")
+
+old_progress = """const percent=Math.round(done.length/365*100);
+ $('percent').textContent=percent+'%';
+ $('bar').style.width=percent+'%';
+ $('progressdetail').textContent=\`\${done.length} de 365 dias concluídos na sua conta.\`;"""
+new_progress = """const percent=done.length===0?0:Math.max(0.1,Math.round(done.length/365*1000)/10);
+ $('percent').textContent=done.length+' / 365 · '+percent.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+ $('bar').style.width=percent+'%';
+ $('progressdetail').textContent=\`\${done.length} de 365 dias concluídos na sua conta.\`;"""
+if old_progress not in h: raise SystemExit("Cálculo de progresso não encontrado.")
+h = h.replace(old_progress, new_progress, 1)
+
+old_toggle = """async function toggle(d){
+ if(!currentUser||!supabase)return;"""
+new_toggle = """async function toggle(d){
+ if(!currentUser||!supabase)return;
+ if(d>brazilTodayISO()){showAuthMessage('Essa leitura ficará disponível para conclusão a partir do dia indicado.','error');return;}"""
+if old_toggle not in h: raise SystemExit("Função toggle não encontrada.")
+h = h.replace(old_toggle, new_toggle, 1)
+
+h = h.replace(
+ "if(fullName.length<2||fullName.length>70){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}",
+ "if(fullName.length<2||fullName.length>70||!/[\\p{L}]/u.test(fullName)){showAuthMessage('Digite um nome válido, com pelo menos uma letra (2 a 70 caracteres).','error');return;}"
+)
+h = h.replace(
+ "if(name.length<2||name.length>70){alert('Informe um nome entre 2 e 70 caracteres.');return;}",
+ "if(name.length<2||name.length>70||!/[\\p{L}]/u.test(name)){alert('Informe um nome válido, com pelo menos uma letra (2 a 70 caracteres).');return;}"
+)
+
+ux_css = """
+@media(max-width:760px){
+ .top{padding:10px 16px 11px!important;border-radius:0 0 15px 15px!important;min-height:0!important}
+ .sidebar-intro{display:none!important}
+ .brand-logo{width:86px!important;max-height:38px!important;object-fit:contain}
+ .brand-caption{font-size:8px!important}
+}
+.peek-btn{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;font-size:16px!important;margin-left:4px!important}
+#todaycards>.check{margin:0 0 10px}
+"""
+h = h.replace("</style>", ux_css + "\n</style>", 1)
+
+h = re.sub(r"\s*<button class=\"auth-forgot\" id=\"authFirstAdmin\"[^>]*>.*?</button>", "", h, count=1, flags=re.S)
+h = h.replace("$('authFirstAdmin').style.display=admin?'block':'none';", "$('authFirstAdmin')&&($('authFirstAdmin').style.display='none');")
+h = h.replace("const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.addEventListener('click',()=>setAuthMode('admin_signup'));", "")
+
+h = h.replace("const CORAM_ADMIN_EMAIL='andretakeo61@gmail.com';", "")
+h = h.replace("if(admin||signup||link){$('authEmail').value='andretakeo61@gmail.com';$('authEmail').readOnly=true;}", "if(admin||signup||link){$('authEmail').value='';$('authEmail').readOnly=false;}")
+h = h.replace("$('authEmail').value=user.email||'andretakeo61@gmail.com';", "$('authEmail').value=user.email||'';")
+h = h.replace("$('authEmail').required=showEmail;$('authEmail').readOnly=link;", "$('authEmail').required=showEmail;$('authEmail').readOnly=false;")
+h = h.replace("if(email!==CORAM_ADMIN_EMAIL){showAuthMessage('Somente o e-mail administrativo autorizado pode usar esse acesso.','error');return;}", "")
+h = h.replace("if(email!==CORAM_ADMIN_EMAIL){showAuthMessage('A recuperação está disponível somente para o e-mail administrativo autorizado.','error');return;}", "")
+h = h.replace("{email:CORAM_ADMIN_EMAIL,password}", "{email,password}")
+h = h.replace("email:CORAM_ADMIN_EMAIL,password", "email,password")
+h = h.replace("coram_pending_email:CORAM_ADMIN_EMAIL", "coram_pending_email:email")
+h = h.replace("{email:CORAM_ADMIN_EMAIL,data:metadata}", "{email,data:metadata}")
+h = h.replace("+CORAM_ADMIN_EMAIL+", "+email+")
+if "andretakeo61@gmail.com" in h or "CORAM_ADMIN_EMAIL" in h: raise SystemExit("E-mail fixo ainda aparece no HTML.")
+
+for token in ["community_reading_summary", "Lucas 21:19-38", "João 3:19-36", "Salmos 57-59", "finally{if(button)button.disabled=false;avatarInput.value='';}"]:
+ if token not in h: raise SystemExit("Validação final falhou: " + token)
+
 p.write_text(h, encoding="utf-8")
 print("Personalização de perfil, medalhas e virada automática do dia integrada.")
