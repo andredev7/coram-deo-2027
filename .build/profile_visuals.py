@@ -249,7 +249,11 @@ if button_html not in h: raise SystemExit("Botão duplicado não encontrado.")
 h = h.replace(button_html, "", 1)
 pattern = r"(\$\('todaycards'\)\.innerHTML=.*?\.join\(''\);)"
 replacement = r"""\1
- $('todaycards').insertAdjacentHTML('beforeend', '<button class="check ' + (done.includes(x.date)?'done':'') + '" onclick="toggle(\\''+x.date+'\\')">' + (done.includes(x.date)?'✓ Dia concluído':'Marcar o dia como concluído') + '</button>');"""
+ const completionButton=document.createElement('button');
+ completionButton.className='check'+(done.includes(x.date)?' done':'');
+ completionButton.textContent=done.includes(x.date)?'✓ Dia concluído':'Marcar o dia como concluído';
+ completionButton.onclick=()=>toggle(x.date);
+ $('todaycards').append(completionButton);"""
 h, count = re.subn(pattern, replacement, h, count=1)
 if count != 1: raise SystemExit("Falha ao adicionar botão único.")
 
