@@ -1,25 +1,21 @@
 from pathlib import Path
-import sys,re
-p=Path(sys.argv[1]); h=p.read_text(encoding="utf-8")
-old="""<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+import sys
+import re
+
+p = Path(sys.argv[1])
+h = p.read_text(encoding="utf-8")
+
+# Replace the whole access dialog using stable boundary markers.
+start_marker = '<div class="auth-gate" id="authGate"'
+end_marker = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>'
+start = h.find(start_marker)
+end = h.find(end_marker, start)
+if start < 0 or end < 0:
+    raise SystemExit("Não encontrei o bloco de acesso do app.")
+
+auth_dialog = """<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="auth-panel">
-    <div class="auth-brand"><img src="assets/coram-deo-logo.png" alt=""><span>CORAM DEO CHURCH<br>PLANO DE LEITURA · 2027</span></div>
-    <h2 id="authTitle">Entre nessa jornada.</h2>
-    <p id="authSubtitle">Acesse sua conta para acompanhar as leituras, conquistar medalhas e caminhar com a comunidade.</p>
-    <form id="authForm">
-      <div id="authNameWrap"><label for="authName">Seu nome</label><input id="authName" type="text" autocomplete="name" maxlength="70" placeholder="Como deseja aparecer na comunidade"></div>
-      <label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="email" required placeholder="voce@email.com">
-      <label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Pelo menos 8 caracteres">
-      <button class="auth-action" id="authSubmit" type="submit">Entrar</button>
-    </form>
-    <button class="auth-switch" id="authSwitch" type="button">Ainda não tenho uma conta · Criar cadastro</button>
-    <div class="auth-message" id="authMessage" role="status"></div>
-    <div class="install-note">Depois de entrar, você pode instalar o app gratuitamente na tela inicial do celular. Seu e-mail não aparece para os outros membros.</div>
-  </div>
-</div>"""
-new="""<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-  <div class="auth-panel">
-    <div class="auth-brand"><img src="assets/coram-deo-logo.png" alt=""><span>CORAM DEO CHURCH<br>PLANO DE LEITURA · 2027</span></div>
+    <div class="auth-brand"><img src="assets/coram-deo-logo.webp" alt=""><span>CORAM DEO CHURCH<br>PLANO DE LEITURA · 2027</span></div>
     <h2 id="authTitle">Vamos caminhar juntos?</h2>
     <p id="authSubtitle">Digite seu nome para entrar no plano bíblico e aparecer na comunidade.</p>
     <form id="authForm">
@@ -30,16 +26,43 @@ new="""<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria
     <div class="auth-message" id="authMessage" role="status"></div>
     <div class="install-note">Seu perfil e seu progresso ficam salvos neste navegador. Para continuar com o mesmo perfil, use sempre este aparelho e navegador.</div>
   </div>
-</div>"""
-if old not in h: raise SystemExit("Formulário antigo não encontrado")
-h=h.replace(old,new,1)
-h=re.sub(r"^\s*\$\('accountEmail'\)\.textContent=.*?;\s*$"," $('accountEmail').textContent=currentUser?'Seu perfil está conectado neste aparelho.':'';",h,flags=re.M)
-h=h.replace('<button id="logoutBtn" type="button">Sair da minha conta</button>','<button id="logoutBtn" type="button">Trocar de perfil neste aparelho</button>')
-h=h.replace('Seu progresso fica salvo na sua conta e sincronizado entre os aparelhos em que você entrar.','Seu progresso fica salvo neste aparelho. Para manter o mesmo perfil, use sempre este navegador.')
-a=h.index("function setAuthMode(mode)"); b=h.index("function showAuthGate",a)
-h=h[:a]+"function setAuthMode(){hideAuthMessage();$('authTitle').textContent='Vamos caminhar juntos?';$('authSubtitle').textContent='Digite seu nome para entrar no plano bíblico e aparecer na comunidade.';$('authSubmit').textContent='Entrar';}\n"+h[b:]
-a=h.index("async function authSubmit(e)"); b=h.index("async function startApp()",a)
-h=h[:a]+"""async function authSubmit(e){
+</div>
+
+"""
+h = h[:start] + auth_dialog + h[end:]
+
+# Use the bundled logo's actual format.
+h = h.replace("assets/coram-deo-logo.png", "assets/coram-deo-logo.webp")
+
+# Rename app metadata shown by browsers and the installed PWA.
+h = h.replace('<meta name="apple-mobile-web-app-title" content="Coram Deo 2027">',
+              '<meta name="apple-mobile-web-app-title" content="Plano Bíblico 2027">')
+h = h.replace('<title>Coram Deo • Plano Bíblico 2027</title>',
+              '<title>Plano Bíblico Coram Deo 2027</title>')
+h = h.replace('Plano de leitura bíblica 2027 da Coram Deo Church.',
+              'Plano Bíblico Coram Deo 2027 — leitura diária da Palavra.')
+
+# Remove account/email language from the profile area and clarify anonymous-profile persistence.
+h = h.replace('<button id="logoutBtn" type="button">Sair da minha conta</button>', '')
+h = h.replace('Seu progresso fica salvo na sua conta e sincronizado entre os aparelhos em que você entrar.',
+              'Seu progresso fica salvo neste aparelho. Se limpar os dados do navegador ou trocar de aparelho, será necessário criar um novo perfil.')
+h = h.replace('placeholder="Seu nome (opcional)"', 'placeholder="Seu nome"')
+h = h.replace('Como podemos chamar você?</label><input id="name"', 'Seu nome no app</label><input id="name"')
+
+# Simplify auth mode; name is always the only field.
+h = re.sub(
+    r"function setAuthMode\(mode\)\s*\{.*?\}\s*\nfunction showAuthGate",
+    "function setAuthMode(){hideAuthMessage();$('authTitle').textContent='Vamos caminhar juntos?';$('authSubtitle').textContent='Digite seu nome para entrar no plano bíblico e aparecer na comunidade.';$('authSubmit').textContent='Entrar';}\nfunction showAuthGate",
+    h,
+    count=1,
+    flags=re.S
+)
+if "function setAuthMode(mode)" in h:
+    raise SystemExit("Não consegui substituir a função de modo de acesso.")
+
+# Name-only access uses a Supabase anonymous user behind the scenes.
+# The visible interface has no cadastro, email, or password fields.
+new_submit = """async function authSubmit(e){
  e.preventDefault();if(busy||!supabase)return;
  const full_name=$('authName').value.trim();
  if(full_name.length<2){showAuthMessage('Digite seu nome (pelo menos 2 caracteres).','error');return;}
@@ -55,14 +78,31 @@ h=h[:a]+"""async function authSubmit(e){
   }else showAuthMessage(message,'error');
  }finally{$('authSubmit').disabled=false;$('authSubmit').textContent='Entrar';busy=false;}
 }
-"""+h[b:]
-h=h.replace(" $('authSwitch').onclick=()=>setAuthMode(authMode==='login'?'signup':'login');$('authForm').addEventListener('submit',authSubmit);"," $('authForm').addEventListener('submit',authSubmit);")
-h=h.replace(" $('logoutBtn').onclick=async()=>{const {error}=await supabase.auth.signOut();if(error)alert('Não foi possível sair. Tente novamente.');};"," $('logoutBtn').onclick=async()=>{if(confirm('Deseja sair deste perfil neste aparelho? Seu progresso continuará salvo no perfil.')){const {error}=await supabase.auth.signOut();if(error)alert('Não foi possível trocar de perfil. Tente novamente.');else $('authName').value='';}};")
-h=h.replace("if(session?.user)await loadAccount(session.user);else{setAuthMode('login');showAuthGate();}","if(session?.user)await loadAccount(session.user);else{setAuthMode();showAuthGate();}")
-h=h.replace("showAuthGate();setAuthMode('login');","showAuthGate();setAuthMode();")
-h=h.replace("const desired=(user.user_metadata?.full_name||user.email?.split('@')[0]||'Membro').trim();","const desired=(user.user_metadata?.full_name||'Membro da comunidade').trim();")
-h=h.replace("$('name').value=currentProfile.full_name||'';","$('name').value=currentProfile.full_name||user.user_metadata?.full_name||'';")
-if any(x in h for x in ['id="authEmail"','id="authPassword"','id="authSwitch"']): raise SystemExit("Ainda há campos de email/senha")
-if 'signInAnonymously' not in h: raise SystemExit("Sign in anon não inserido")
-p.write_text(h,encoding="utf-8")
-print("OK")
+"""
+h, n = re.subn(r"async function authSubmit\(e\)\s*\{.*?\n\}\s*\nasync function startApp\(\)",
+               new_submit + "\nasync function startApp()",
+               h, count=1, flags=re.S)
+if n != 1:
+    raise SystemExit("Não consegui substituir a função de entrada.")
+
+h = h.replace(" $('authSwitch').onclick=()=>setAuthMode(authMode==='login'?'signup':'login');$('authForm').addEventListener('submit',authSubmit);",
+              " $('authForm').addEventListener('submit',authSubmit);")
+h = h.replace(" $('logoutBtn').onclick=async()=>{const {error}=await supabase.auth.signOut();if(error)alert('Não foi possível sair. Tente novamente.');};", "")
+h = h.replace("showAuthGate();setAuthMode('login');", "showAuthGate();setAuthMode();")
+h = h.replace("setAuthMode('login');showAuthGate();", "setAuthMode();showAuthGate();")
+h = h.replace("(user.user_metadata?.full_name||user.email?.split('@')[0]||'Membro')",
+              "(user.user_metadata?.full_name||'Membro da comunidade')")
+
+# Update copy that referred to email-based login.
+h = h.replace("Conta conectada:", "Perfil conectado:")
+h = h.replace("Seu e-mail não aparece para os outros membros.", "Seu nome aparece na comunidade da igreja.")
+
+# Guardrails: fail the deployment if any old credential UI remains.
+for stale in ['id="authEmail"', 'id="authPassword"', 'id="authSwitch"', 'signInWithPassword', 'auth.signUp']:
+    if stale in h:
+        raise SystemExit("O HTML ainda contém um elemento antigo: " + stale)
+if 'signInAnonymously' not in h or 'id="authName"' not in h:
+    raise SystemExit("A entrada simples por nome não foi aplicada.")
+
+p.write_text(h, encoding="utf-8")
+print("Tela de entrada simplificada para nome e botão Entrar.")
