@@ -9,7 +9,7 @@ end = h.find('<script src="supabase-config.js"></script>', start)
 if start < 0 or end < 0:
     raise SystemExit("Não encontrei o bloco de autenticação.")
 
-auth = """<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+auth = """<style>html:not(.coram-auth-ready) #authGate{display:none!important}</style>\n<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="auth-panel">
     <div class="auth-brand"><img src="assets/coram-deo-logo.webp" alt=""><span>CORAM DEO CHURCH<br>PLANO DE LEITURA · 2027</span></div>
     <h2 id="authTitle">Vamos caminhar juntos?</h2>
@@ -306,11 +306,11 @@ new_start = r"""async function startApp(){
     setAuthMode('member');showAuthGate();
    }
   });
-  const {data,error}=await supabase.auth.getSession();if(error)throw error;
+  const {data,error}=await supabase.auth.getSession();if(error)throw error;document.documentElement.classList.add('coram-auth-ready');
   if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member');showAuthGate();}
  }catch(error){
   const submit=$('authSubmit');if(submit)submit.disabled=true;
-  console.error('Falha ao iniciar Plano Bíblico Coram Deo:',error);
+  document.documentElement.classList.add('coram-auth-ready');console.error('Falha ao iniciar Plano Bíblico Coram Deo:',error);
   showAuthGate('Não foi possível iniciar o acesso. Atualize a página e tente novamente. Detalhe: '+(error?.message||'erro desconhecido'),'error');
  }
 }
