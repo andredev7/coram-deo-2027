@@ -516,7 +516,7 @@ today_cards = '<div id="todaycards"></div>'
 if today_feedback not in h:
     if today_cards not in h:
         raise SystemExit('Não encontrei o espaço das leituras para exibir o retorno do botão.')
-    h = h.replace(today_cards, today_cards + '\\n' + today_feedback, 1)
+    h = h.replace(today_cards, today_cards + today_feedback, 1)
 feedback_css = """
 .today-action-message{display:none;margin:10px 0 0;padding:10px 13px;border:1px solid #e8d8d1;border-radius:10px;background:#fffaf6;color:#72524d;font-size:11px;line-height:1.5}
 .today-action-message.show{display:block}
@@ -525,7 +525,7 @@ feedback_css = """
 .today-action-message.info{background:#fff8e9;border-color:#ead9b8;color:#765a2c}
 """
 if 'today-action-message{' not in h:
-    h = h.replace('</style>', feedback_css + '\\n</style>', 1)
+    h = h.replace('</style>', feedback_css + '</style>', 1)
 old_click = 'completionButton.onclick=()=>toggle(x.date);'
 if old_click not in h:
     raise SystemExit('Não encontrei o evento de clique do botão de conclusão.')
