@@ -250,6 +250,15 @@ new_start = r"""async function startApp(){
   document.querySelectorAll('.nav button').forEach(button=>button.onclick=()=>tab(button.dataset.tab));
   const authForm=$('authForm');if(!authForm)throw new Error('O formulário de acesso não foi encontrado.');
   authForm.addEventListener('submit',authSubmit);
+  const authGate=$('authGate');
+  if(authGate&&!authGate.dataset.outsideDismissBound){
+   authGate.dataset.outsideDismissBound='true';
+   authGate.addEventListener('click',event=>{
+    if(event.target!==authGate||authMode!=='member_link'||busy)return;
+    hideAuthGate();
+    setAuthMode('member');
+   });
+  }
   const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':authMode==='admin_signup'?'admin':'member'));
   const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.addEventListener('click',()=>setAuthMode('admin_signup'));
   const forgot=$('authForgot');if(forgot)forgot.addEventListener('click',requestPasswordReset);
