@@ -319,7 +319,7 @@ ux_css = """
 }
 .peek-btn{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;font-size:16px!important;margin-left:4px!important}
 #todaycards>.check{grid-column:1/-1;margin:0 0 10px}
-.profile-settings{margin:14px 0 20px}
+.profile-settings{margin:14px 0 20px}.nav.has-admin{grid-template-columns:repeat(5,minmax(0,1fr))}
 .a11y-help{font-size:13px!important}.accessibility-panel .a11y-group legend{font-size:14px}.accessibility-panel .a11y-rate{font-size:13px}
 """
 h = h.replace("</style>", ux_css + "\n</style>", 1)
@@ -453,8 +453,7 @@ html[data-coram-high-contrast]{--wine:#5b101b;--wine2:#681522;--cream:#fff;--pap
 html[data-coram-high-contrast] .muted,html[data-coram-high-contrast] .note,html[data-coram-high-contrast] .a11y-help{color:#302725!important}
 html[data-coram-high-contrast] .card,html[data-coram-high-contrast] .reading-cell,html[data-coram-high-contrast] .progress{border-color:#76615b!important}
 @media(max-width:700px){
- .accessibility-toggle{right:12px;bottom:calc(84px + env(safe-area-inset-bottom));padding:11px 14px}
- .accessibility-panel{right:8px;bottom:calc(142px + env(safe-area-inset-bottom));max-height:65vh;width:min(390px,calc(100vw - 16px));padding:16px}
+ .accessibility-panel{padding:14px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 """
@@ -842,12 +841,17 @@ load_new = """done=(rows||[]).map(r=>r.reading_date);
  const {data:overrideRows,error:overrideError}=await supabase.from('reading_plan_overrides').select('reading_date,nt_reading,ot_reading');
  if(overrideError){console.warn('Não foi possível carregar correções do plano:',overrideError.message);readingOverrides={};}
  else readingOverrides=Object.fromEntries((overrideRows||[]).map(row=>[row.reading_date,{nt:row.nt_reading,ot:row.ot_reading}]));
- await refreshOwnBadges();"""
+ await refreshOwnBadges();
+ document.getElementById('adminPlanDate')?.dispatchEvent(new Event('change'));"""
 if load_old in h: h=h.replace(load_old,load_new,1)
 elif "from('reading_plan_overrides').select" not in h: raise SystemExit("Carregamento de progresso não encontrado.")
 month_old="const items=DATA.filter(item=>monthForDate(item.date)===month);"
 if month_old in h:h=h.replace(month_old,"const items=DATA.filter(item=>monthForDate(item.date)===month).map(item=>get(item.date));",1)
 elif "map(item=>get(item.date))" not in h:raise SystemExit("renderMonth não encontrado.")
+
+const navOld="const adminNav=$('adminNav');if(adminNav)adminNav.style.display=profile.is_admin?'flex':'none';";
+const navNew="const adminNav=$('adminNav');if(adminNav){adminNav.style.display=profile.is_admin?'flex':'none';adminNav.parentElement?.classList.toggle('has-admin',profile.is_admin===true);}";
+if(navOld in h)h=h.replace(navOld,navNew,1);
 
 # Add administrator-only photo removal action to each member card.
 remove_old = """const remove=!admin&&!self?'<button type="button" class="admin-danger" data-admin-remove="'+m.member_id+'">Remover</button>':'';
