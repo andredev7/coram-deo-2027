@@ -211,5 +211,34 @@ for token in ["coram-avatars","avatar_url","uploadProfileAvatar","removeProfileA
     if token not in h:
         raise SystemExit("Validação de integração falhou: "+token)
 
+
+# Simplify the mobile hero: one readable message, without the duplicate 365-day block.
+hero_script = """
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const clean=t=>(t||'').replace(/\\s+/g,' ').trim();
+ const nodes=[...document.querySelectorAll('h1,h2,h3,p,div,span')];
+ const duplicate=nodes.find(el=>el.children.length===0&&clean(el.textContent)==='Sua caminhada na Palavra.');
+ if(duplicate){
+  let block=duplicate;
+  for(let i=0;i<7&&block.parentElement;i++){
+   block=block.parentElement;
+   if(/365\\s*DIAS/i.test(block.innerText||block.textContent||'')){block.remove();break;}
+  }
+ }
+ const tagline=nodes.find(el=>el.children.length===0&&clean(el.textContent)==='Um dia de cada vez. Juntos na Palavra.')
+  ||nodes.find(el=>el.children.length===0&&clean(el.textContent)==='Um dia de cada vez.');
+ if(tagline){
+  tagline.textContent='Uma jornada diária pelas Escrituras, crescendo no conhecimento de Deus e permanecendo firmes na Palavra durante todo o ano.';
+  tagline.classList.add('hero-subtitle-readable');
+ }
+});
+</script>
+"""
+h = h.replace("</body>", hero_script + "\\n</body>", 1)
+h = h.replace("</style>", ".hero-subtitle-readable{font-size:clamp(15px,4vw,18px)!important;line-height:1.55!important;max-width:42rem!important;margin-top:14px!important;color:#786b66!important}\\n</style>", 1)
+if "hero-subtitle-readable" not in h:
+    raise SystemExit("Ajuste da apresentação inicial não foi aplicado.")
+
 p.write_text(h, encoding="utf-8")
 print("Personalização de perfil, medalhas e virada automática do dia integrada.")
