@@ -30,6 +30,15 @@ jobs:
           set -euo pipefail
           mkdir -p site/assets
 
+          # Vendor the official Supabase UMD build so browser login never depends on a public CDN.
+          curl --fail --location --retry 3 --retry-delay 1 \
+            https://registry.npmjs.org/@supabase/supabase-js/-/supabase-js-2.121.0.tgz \
+            --output /tmp/supabase-js.tgz
+          mkdir -p /tmp/supabase-js
+          tar -xzf /tmp/supabase-js.tgz -C /tmp/supabase-js --strip-components=1
+          test -s /tmp/supabase-js/dist/umd/supabase.js
+          cp /tmp/supabase-js/dist/umd/supabase.js site/assets/supabase.js
+
           cat \
             .build/index-01.b64 .build/index-01b.b64 \
             .build/index-02.b64 .build/index-03.b64 \
@@ -59,6 +68,10 @@ jobs:
           test -s site/manifest.webmanifest
           test -s site/sw.js
           test -s site/assets/coram-deo-logo.webp
+          test -s site/assets/supabase.js
+          grep -q "createClient" site/assets/supabase.js
+          ! grep -q "cdn.jsdelivr.net/npm/@supabase/supabase-js@2" site/index.html
+          ! grep -q "unpkg.com/@supabase/supabase-js@2" site/index.html
           test -s site/assets/icon-192.png
           test -s site/assets/icon-512.png
           grep -q "aulwxcaicgwdaptwqfzp.supabase.co" site/supabase-config.js
