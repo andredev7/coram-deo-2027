@@ -1,5 +1,10 @@
 # Plano Bíblico Coram Deo 2027
 
+## Endereço do aplicativo
+
+https://coramdeochurch.github.io/plano-biblico/
+
+
 Aplicativo instalável (PWA) da Coram Deo Church para o plano anual de leitura bíblica.
 
 - A entrada dos membros pede apenas o nome.
