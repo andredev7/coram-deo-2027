@@ -1023,3 +1023,18 @@ for token in ['id="brandHomeButton"', "coram-brand-home-final", "max-width:none!
 
 p.write_text(h, encoding="utf-8")
 print("Cabeçalho, logo clicável e largura desktop ajustados.")
+
+
+# Normalize escaped newlines accidentally present in the generated stylesheet.
+h = p.read_text(encoding="utf-8")
+style_start = h.find("<style>")
+style_end = h.find("</style>", style_start)
+if style_start < 0 or style_end < 0:
+    raise SystemExit("Não encontrei o bloco de estilos para corrigir as quebras de linha.")
+css = h[style_start + len("<style>"):style_end]
+css = css.replace("\\n", "\n")
+h = h[:style_start + len("<style>")] + css + h[style_end:]
+if "/* coram-brand-home-final */\n.app{width:100%!important;max-width:none!important;margin:0!important}" not in h:
+    raise SystemExit("A regra de largura total não foi recuperada após normalizar o CSS.")
+p.write_text(h, encoding="utf-8")
+print("CSS final normalizado e layout full-width confirmado.")
