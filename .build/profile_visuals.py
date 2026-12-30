@@ -702,7 +702,7 @@ accessibility_script = r"""
 })();
 </script>
 """
-if 'id="accessibilitySpeakNt"' not in h:
+if 'const startReading=async(kind)' not in h:
     h = h.replace("</body>", accessibility_script + "\n</body>", 1)
 
 required = [
