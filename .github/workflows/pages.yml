@@ -53,6 +53,7 @@ jobs:
           python /tmp/enhance_plan.py site/index.html
           python .build/admin_auth.py site/index.html
           python .build/member_access.py site/index.html
+          python .build/profile_visuals.py site/index.html
 
           cat .build/logo-01.b64 .build/logo-02.b64 .build/logo-03.b64 \
             | base64 --decode > site/assets/coram-deo-logo.webp
@@ -72,6 +73,11 @@ jobs:
           grep -q "Esse nome já está em uso" site/index.html
           grep -q "adminConnectBtn" site/index.html
           grep -q "admin-invite-member" site/index.html
+          grep -q "coram-avatars" site/index.html
+          grep -q "avatar_url" site/index.html
+          grep -q "medal-tier-365" site/index.html
+          grep -q "uploadProfileAvatar" site/index.html
+          grep -q "pageshow" site/index.html
           ! grep -q "adminInviteForm" site/index.html
           grep -q "authForm.addEventListener" site/index.html
           test -s site/supabase-config.js
