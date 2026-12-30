@@ -940,3 +940,86 @@ for token in ["reading_plan_overrides","data-admin-remove-avatar","adminPlanSave
     if token not in h:raise SystemExit("Validação de integração falhou: "+token)
 p.write_text(h,encoding="utf-8")
 print("Ajustes mobile, configurações de acessibilidade, voz e administração integrados.")
+
+
+
+# Final visual refinements: remove duplicate caption, strengthen title, make logo a home control, and use full desktop width.
+h = p.read_text(encoding="utf-8")
+
+brand_old = '<div class="brand"><img class="brand-logo" src="assets/coram-deo-logo.webp" alt="Coram Deo — Comunidade Cristã"><span class="brand-caption">PLANO DE LEITURA · 2027</span></div>'
+brand_new = '<div class="brand"><button class="brand-home" id="brandHomeButton" type="button" aria-label="Voltar ao início" title="Voltar ao início"><img class="brand-logo" src="assets/coram-deo-logo.webp" alt="Coram Deo — Comunidade Cristã"></button></div>'
+if brand_old in h:
+    h = h.replace(brand_old, brand_new, 1)
+elif 'id="brandHomeButton"' not in h:
+    raise SystemExit("Não encontrei a marca superior para substituir.")
+
+brand_css = """
+/* coram-brand-home-final */
+.app{width:100%!important;max-width:none!important;margin:0!important}
+.content{width:100%!important;max-width:none!important;margin:0!important;padding:clamp(32px,3.2vw,58px) clamp(26px,4vw,72px) 78px!important}
+.brand-home{display:block;width:auto;max-width:100%;margin:0;padding:0;border:0;background:transparent;line-height:0;text-align:left;cursor:pointer;appearance:none;-webkit-appearance:none}
+.brand-home .brand-logo{display:block;width:178px;max-width:100%;height:auto;object-fit:contain;mix-blend-mode:multiply}
+.brand-home:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.brand-home:focus-visible{outline:3px solid #b98a56;outline-offset:5px;border-radius:7px}
+.sidebar-intro h1{font-size:37px!important;line-height:1.06!important;letter-spacing:-.055em!important}
+.sidebar-intro h1 em{font-size:1.06em!important;color:var(--wine)!important}
+@media(min-width:701px){
+ .app{grid-template-columns:280px minmax(0,1fr)!important}
+ .top{padding:36px 24px 28px!important}
+ .sidebar-intro{margin-top:48px!important}
+ .top .sidebar-intro h1{font-size:37px!important}
+ .content{padding-left:clamp(32px,4vw,72px)!important;padding-right:clamp(32px,4vw,72px)!important}
+}
+@media(max-width:900px) and (min-width:701px){
+ .app{grid-template-columns:230px minmax(0,1fr)!important}
+ .top{padding:28px 18px 24px!important}
+ .brand-home .brand-logo{width:158px}
+ .sidebar-intro{margin-top:38px!important}
+ .sidebar-intro h1{font-size:35px!important}
+ .content{padding:34px 28px 65px!important}
+}
+@media(max-width:700px){
+ .app{width:100%!important;max-width:none!important;margin:0!important}
+ .content{width:100%!important;max-width:none!important;padding:25px 17px 35px!important}
+ .top{padding:20px 20px 24px!important}
+ .brand{display:flex!important;flex-direction:row!important;align-items:center!important;gap:0!important}
+ .brand-home{width:min(122px,38vw)!important;flex:0 0 auto!important}
+ .brand-home .brand-logo{width:100%!important;max-width:none!important;max-height:none!important}
+ .sidebar-intro{margin-top:23px!important}
+ .sidebar-intro h1{font-size:38px!important;line-height:1.04!important;letter-spacing:-.055em!important}
+ .sidebar-intro .eyebrow{font-size:10px!important;margin-bottom:9px!important}
+ .sidebar-intro p{font-size:13px!important;line-height:1.55!important}
+}
+@media(max-width:380px){
+ .brand-home{width:min(112px,36vw)!important}
+ .sidebar-intro h1{font-size:36px!important}
+}
+"""
+if "coram-brand-home-final" not in h:
+    if "</style>" not in h:
+        raise SystemExit("Não encontrei o fechamento do CSS para os ajustes visuais.")
+    h = h.replace("</style>", brand_css + "\n</style>", 1)
+
+brand_script = """
+<script>
+(()=>{
+ const logoHome=document.getElementById('brandHomeButton');
+ if(!logoHome||logoHome.dataset.homeBound==='true')return;
+ logoHome.dataset.homeBound='true';
+ logoHome.addEventListener('click',()=>{
+  if(typeof tab==='function'){tab('home');return;}
+  document.querySelectorAll('section').forEach(section=>section.classList.toggle('hidden',section.id!=='home'));
+  document.querySelectorAll('.nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab==='home'));
+ });
+})();
+</script>
+"""
+if 'brandHomeButton' in h and 'brandHomeButton.dataset.homeBound' not in h:
+    h = h.replace("</body>", brand_script + "\n</body>", 1)
+
+for token in ['id="brandHomeButton"', "coram-brand-home-final", "max-width:none!important", "Plano Bíblico"]:
+    if token not in h:
+        raise SystemExit("Validação do ajuste visual falhou: " + token)
+
+p.write_text(h, encoding="utf-8")
+print("Cabeçalho, logo clicável e largura desktop ajustados.")
