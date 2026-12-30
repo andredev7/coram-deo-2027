@@ -72,7 +72,7 @@ h = h.replace("m.days,m.id===currentUser.id,m.codes)).join('')", "m.days,m.id===
 # Replace memberCard through the next named function.
 new_card = """function memberCard(name,role,total,isYou=false,codes=[],avatarUrl=null){
  const earned=BADGES.filter(b=>codes.includes(b.code));
- const initials=name.trim().split(/\\\\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+ const initials=name.trim().split(/\\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
  const avatar=avatarUrl?'<img src="'+escapeHTML(avatarUrl)+'" alt="Foto de '+escapeHTML(name)+'" loading="lazy">':escapeHTML(initials);
  return '<article class="member-card"><div class="member-avatar">'+avatar+'</div><div class="member-main"><div class="member-top"><strong>'+escapeHTML(name)+'</strong><span class="member-role">'+(isYou?'Você':role)+'</span></div><div class="member-meta">'+total+' '+(total===1?'dia concluído':'dias concluídos')+' · '+earned.length+' '+(earned.length===1?'medalha':'medalhas')+'</div><div class="member-medals">'+(earned.length?earned.map(b=>'<span class="mini-medal">'+b.icon+' '+b.name+'</span>').join(''):'<span class="mini-medal">🌱 Primeira medalha no primeiro dia</span>')+'</div></div></article>';
 }
@@ -86,7 +86,7 @@ h = h[:start] + new_card + h[end:]
 profile_renderer = """function renderProfileAvatar(){
  const host=$('profileAvatar');if(!host)return;
  const name=$('name')?.value?.trim()||currentProfile?.full_name||'Coram Deo';
- const initials=name.split(/\\\\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+ const initials=name.split(/\\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
  const url=currentProfile?.avatar_url;
  host.innerHTML=url?'<img src="'+escapeHTML(url)+'" alt="Foto de perfil de '+escapeHTML(name)+'">':'<span>'+escapeHTML(initials||'CD')+'</span>';
  const remove=$('removeAvatarBtn');if(remove)remove.style.display=url?'inline-flex':'none';
