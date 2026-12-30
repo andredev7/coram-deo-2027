@@ -849,9 +849,9 @@ month_old="const items=DATA.filter(item=>monthForDate(item.date)===month);"
 if month_old in h:h=h.replace(month_old,"const items=DATA.filter(item=>monthForDate(item.date)===month).map(item=>get(item.date));",1)
 elif "map(item=>get(item.date))" not in h:raise SystemExit("renderMonth não encontrado.")
 
-const navOld="const adminNav=$('adminNav');if(adminNav)adminNav.style.display=profile.is_admin?'flex':'none';";
-const navNew="const adminNav=$('adminNav');if(adminNav){adminNav.style.display=profile.is_admin?'flex':'none';adminNav.parentElement?.classList.toggle('has-admin',profile.is_admin===true);}";
-if(navOld in h)h=h.replace(navOld,navNew,1);
+nav_old = "const adminNav=$('adminNav');if(adminNav)adminNav.style.display=profile.is_admin?'flex':'none';"
+nav_new = "const adminNav=$('adminNav');if(adminNav){adminNav.style.display=profile.is_admin?'flex':'none';adminNav.parentElement?.classList.toggle('has-admin',profile.is_admin===true);}"
+if nav_old in h: h = h.replace(nav_old, nav_new, 1)
 
 # Add administrator-only photo removal action to each member card.
 remove_old = """const remove=!admin&&!self?'<button type="button" class="admin-danger" data-admin-remove="'+m.member_id+'">Remover</button>':'';
