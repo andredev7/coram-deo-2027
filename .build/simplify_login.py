@@ -37,47 +37,9 @@ h = h.replace("assets/coram-deo-logo.png", "assets/coram-deo-logo.webp")
 # Load the Supabase SDK from a primary CDN, with an official fallback.
 sdk_tags = end_marker + '\n<script src="supabase-config.js"></script>\n<script>'
 sdk_loader = """<script src="supabase-config.js"></script>
+<script src="assets/supabase.js"></script>
 <script>
-window.CORAM_SUPABASE_SDK_READY = new Promise((resolve, reject) => {
-  const sources = [
-    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
-    "https://unpkg.com/@supabase/supabase-js@2"
-  ];
-  let index = 0;
-  const loadNext = () => {
-    if (window.supabase && typeof window.supabase.createClient === "function") {
-      resolve(); return;
-    }
-    if (index >= sources.length) {
-      reject(new Error("As duas fontes da biblioteca falharam ao carregar."));
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = sources[index++];
-    script.async = true;
-    let finished = false;
-    const timer = setTimeout(() => {
-      if (finished) return;
-      finished = true;
-      loadNext();
-    }, 8000);
-    script.onload = () => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      if (window.supabase && typeof window.supabase.createClient === "function") resolve();
-      else loadNext();
-    };
-    script.onerror = () => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      loadNext();
-    };
-    document.head.appendChild(script);
-  };
-  loadNext();
-});
+window.CORAM_SUPABASE_SDK_READY = Promise.resolve();
 </script>
 <script>"""
 if sdk_tags not in h:
@@ -154,8 +116,10 @@ for stale in ['id="authEmail"', 'id="authPassword"', 'id="authSwitch"', 'signInW
         raise SystemExit("O HTML ainda contém um elemento antigo: " + stale)
 if 'signInAnonymously' not in h or 'id="authName"' not in h:
     raise SystemExit("A entrada simples por nome não foi aplicada.")
-if 'CORAM_SUPABASE_SDK_READY' not in h or 'unpkg.com/@supabase/supabase-js@2' not in h:
-    raise SystemExit("O carregamento alternativo do Supabase não foi aplicado.")
+if 'CORAM_SUPABASE_SDK_READY' not in h or 'assets/supabase.js' not in h:
+    raise SystemExit("O carregamento local do Supabase não foi aplicado.")
+if 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2' in h or 'unpkg.com/@supabase/supabase-js@2' in h:
+    raise SystemExit("O HTML ainda depende de uma CDN externa.")
 
 # Replace startApp completely so it never references removed auth controls.
 new_start_app = """async function startApp(){
