@@ -16,14 +16,14 @@ auth = """<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" a
     <p id="authSubtitle">Acesse suas leituras, medalhas e progresso.</p>
     <form id="authForm">
       <div id="authNameWrap" style="display:none"><label for="authName">Nome completo</label><input id="authName" type="text" autocomplete="name" maxlength="70" placeholder="Como deseja aparecer na comunidade"></div>
-      <label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="email" required maxlength="254" placeholder="voce@email.com">
-      <label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Pelo menos 8 caracteres">
+      <div id="authEmailWrap"><label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="email" required maxlength="254" placeholder="voce@email.com"></div>
+      <div id="authPasswordWrap"><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Pelo menos 8 caracteres"></div>
       <button class="auth-action" id="authSubmit" type="submit">Entrar</button>
     </form>
     <button class="auth-switch" id="authSwitch" type="button">Ainda não tenho uma conta · Criar cadastro</button>
     <button class="auth-forgot" id="authForgot" type="button">Esqueci minha senha</button>
     <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-    <div class="install-note">Crie sua conta com nome, e-mail e senha. Seu progresso fica vinculado à sua conta e acompanha você em outros aparelhos.</div>
+    <div class="install-note">Seu progresso fica vinculado à sua conta. Se você já usou o aplicativo antes, transforme seu perfil antigo em uma conta para manter as leituras concluídas.</div>
   </div>
 </div>
 
@@ -109,13 +109,45 @@ h, n = re.subn(r'function tab\(t\)\s*\{[^\n]*\}', new_tab, h, count=1)
 if n != 1:
     raise SystemExit('Não consegui substituir tab().')
 
-new_mode = "function setAuthMode(mode='login'){authMode=mode;hideAuthMessage();const creating=mode==='signup';$('authTitle').textContent=creating?'Crie sua conta.':'Entre na sua conta.';$('authSubtitle').textContent=creating?'Informe seu nome, e-mail e crie uma senha para participar da comunidade.':'Acesse seu progresso, suas leituras concluídas e suas medalhas.';$('authNameWrap').style.display=creating?'block':'none';$('authName').required=creating;$('authSubmit').textContent=creating?'Criar minha conta':'Entrar';$('authSwitch').textContent=creating?'Já tenho uma conta · Fazer login':'Ainda não tenho uma conta · Criar cadastro';$('authPassword').autocomplete=creating?'new-password':'current-password';$('authPassword').placeholder=creating?'Crie uma senha com pelo menos 8 caracteres':'Digite sua senha';$('authForgot').style.display=creating?'none':'block';}"
+new_mode = """function setAuthMode(mode='login'){
+ authMode=mode;hideAuthMessage();
+ const creating=mode==='signup',converting=mode==='convert',finishing=mode==='finish_password';
+ const showName=creating||converting,showEmail=!finishing,showPassword=!converting;
+ $('authTitle').textContent=creating?'Crie sua conta.':converting?'Transforme seu perfil em conta.':finishing?'Defina sua senha.':'Entre na sua conta.';
+ $('authSubtitle').textContent=creating?'Informe seu nome, e-mail e crie uma senha para participar da comunidade.':converting?'Seu histórico atual será mantido. Informe um e-mail para vincular este perfil e confirme a mensagem que enviaremos.':finishing?'Seu e-mail foi confirmado. Crie uma senha para acessar este mesmo perfil em outros aparelhos.':'Acesse seu progresso, suas leituras concluídas e suas medalhas.';
+ $('authNameWrap').style.display=showName?'block':'none';$('authName').required=showName;
+ $('authEmailWrap').style.display=showEmail?'block':'none';$('authEmail').required=showEmail;
+ $('authPasswordWrap').style.display=showPassword?'block':'none';$('authPassword').required=showPassword;
+ $('authSubmit').textContent=creating?'Criar minha conta':converting?'Enviar confirmação':finishing?'Salvar senha':'Entrar';
+ $('authSwitch').style.display=(mode==='login'||creating)?'block':'none';
+ $('authSwitch').textContent=creating?'Já tenho uma conta · Fazer login':'Ainda não tenho uma conta · Criar cadastro';
+ $('authForgot').style.display=mode==='login'?'block':'none';
+ $('authPassword').autocomplete=creating||finishing?'new-password':'current-password';
+ $('authPassword').placeholder=creating||finishing?'Crie uma senha com pelo menos 8 caracteres':'Digite sua senha';
+}"""
 h, n = re.subn(r'function setAuthMode\(\)\s*\{[^\n]*\}', new_mode, h, count=1)
 if n != 1:
     raise SystemExit('Não consegui substituir setAuthMode().')
 
 new_load = """async function loadAccount(user){
  currentUser=user;
+ if(user?.is_anonymous===true){
+  const {data:oldProfile,error}=await supabase.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
+  if(error){showAuthGate('Não foi possível carregar seu perfil antigo: '+error.message,'error');return;}
+  $('authName').value=oldProfile?.full_name||user.user_metadata?.full_name||'';
+  const pendingEmail=user.user_metadata?.coram_pending_email||user.new_email||'';
+  $('authEmail').value=pendingEmail;
+  setAuthMode('convert');showAuthGate();
+  if(pendingEmail)showAuthMessage('A confirmação para '+pendingEmail+' ainda está pendente. Abra o e-mail enviado e confirme o endereço. Seu histórico continua neste perfil.','success');
+  else showAuthMessage('Encontramos seu perfil antigo. Vincule um e-mail para manter seu progresso ao criar sua conta.','success');
+  return;
+ }
+ if(window.coramPasswordRecoveryPending||user?.user_metadata?.coram_password_pending===true){
+  currentUser=user;$('authEmail').value=user.email||user.user_metadata?.coram_pending_email||'';
+  setAuthMode('finish_password');showAuthGate();
+  showAuthMessage(window.coramPasswordRecoveryPending?'Defina uma nova senha para concluir a recuperação da conta.':'E-mail confirmado! Agora defina uma senha para acessar seu perfil em outros aparelhos.','success');
+  return;
+ }
  const {data:profile,error:profileError}=await supabase.from('profiles').select('id,full_name,created_at,is_admin').eq('id',user.id).maybeSingle();
  if(profileError){showAuthGate('Não foi possível carregar seu perfil: '+profileError.message,'error');return;}
  if(!profile){showAuthGate('Sua conta existe, mas o perfil não foi criado pelo banco. Entre em contato com o administrador.','error');return;}
@@ -138,11 +170,33 @@ new_auth = r"""async function authSubmit(e){
  e.preventDefault();if(busy)return;
  if(!supabase){showAuthMessage('O serviço de acesso ainda não está pronto. Atualize a página e tente novamente.','error');return;}
  const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,fullName=$('authName').value.trim();
- if(authMode==='signup'&&(fullName.length<2||fullName.length>70)){showAuthMessage('Informe seu nome completo (2 a 70 caracteres).','error');return;}
- if(password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
- busy=true;$('authSubmit').disabled=true;$('authSubmit').textContent=authMode==='signup'?'Criando conta…':'Entrando…';hideAuthMessage();
+ if((authMode==='signup'||authMode==='convert')&&(fullName.length<2||fullName.length>70)){showAuthMessage('Informe seu nome completo (2 a 70 caracteres).','error');return;}
+ if(authMode==='convert'&&!email){showAuthMessage('Informe um e-mail válido para vincular ao seu perfil.','error');return;}
+ if((authMode==='signup'||authMode==='login'||authMode==='finish_password')&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
+ busy=true;$('authSubmit').disabled=true;
+ $('authSubmit').textContent=authMode==='signup'?'Criando conta…':authMode==='convert'?'Enviando confirmação…':authMode==='finish_password'?'Salvando senha…':'Entrando…';
+ hideAuthMessage();
  try{
-  if(authMode==='signup'){
+  if(authMode==='convert'){
+   const metadata={...(currentUser?.user_metadata||{}),full_name:fullName,coram_password_pending:true,coram_pending_email:email};
+   const {data,error}=await supabase.auth.updateUser({email,data:metadata});
+   if(error)throw error;
+   currentUser=data.user||currentUser;
+   if(currentUser?.is_anonymous===false){
+    setAuthMode('finish_password');
+    $('authEmail').value=currentUser.email||email;
+    showAuthMessage('E-mail vinculado. Agora crie sua senha para concluir a conversão. Seu histórico foi preservado.','success');
+   }else{
+    $('authEmail').value=email;
+    showAuthMessage('Enviamos uma confirmação para '+email+'. Abra o e-mail e confirme o endereço neste mesmo navegador. Seu histórico continuará salvo no perfil atual. Depois da confirmação, você poderá criar sua senha.','success');
+   }
+  }else if(authMode==='finish_password'){
+   const metadata={...(currentUser?.user_metadata||{}),coram_password_pending:false,coram_pending_email:''};
+   const {data,error}=await supabase.auth.updateUser({password,data:metadata});
+   if(error)throw error;
+   window.coramPasswordRecoveryPending=false;
+   await loadAccount(data.user||currentUser);
+  }else if(authMode==='signup'){
    const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:window.location.origin+window.location.pathname}});
    if(error)throw error;
    if(data.session&&data.user)await loadAccount(data.user);
@@ -154,10 +208,15 @@ new_auth = r"""async function authSubmit(e){
   }
  }catch(err){
   const message=err?.message||'Não foi possível concluir. Confira os dados e tente novamente.';
-  if(/email not confirmed/i.test(message))showAuthMessage('Seu e-mail ainda não foi confirmado. Abra a mensagem enviada e clique no link de confirmação.','error');
+  if(/email_exists|already registered/i.test(message)&&authMode==='convert')showAuthMessage('Esse e-mail já pertence a outra conta. Seu perfil e suas leituras antigas continuam intactos neste navegador. Use outro e-mail para convertê-lo; não saia deste perfil antes de resolvermos a vinculação.','error');
+  else if(/email not confirmed/i.test(message))showAuthMessage('Seu e-mail ainda não foi confirmado. Abra a mensagem enviada e clique no link de confirmação.','error');
   else if(/invalid login credentials/i.test(message))showAuthMessage('E-mail ou senha incorretos. Confira os dados ou use “Esqueci minha senha”.','error');
   else showAuthMessage(message,'error');
- }finally{$('authSubmit').disabled=false;$('authSubmit').textContent=authMode==='signup'?'Criar minha conta':'Entrar';busy=false;}
+ }finally{
+  $('authSubmit').disabled=false;
+  $('authSubmit').textContent=authMode==='signup'?'Criar minha conta':authMode==='convert'?'Enviar confirmação':authMode==='finish_password'?'Salvar senha':'Entrar';
+  busy=false;
+ }
 }
 
 async function requestPasswordReset(){
@@ -165,7 +224,7 @@ async function requestPasswordReset(){
  if(!email){showAuthMessage('Digite seu e-mail no campo acima para receber o link de redefinição.','error');return;}
  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
  if(error)showAuthMessage(error.message,'error');
- else showAuthMessage('Se houver uma conta cadastrada com esse endereço, você receberá um link para redefinir a senha.','success');
+ else showAuthMessage('Enviamos um link para redefinir sua senha, se houver uma conta com esse endereço. Abra a mensagem e conclua a alteração.','success');
 }
 
 function showAdminMessage(message,type='success'){$('adminMessage').textContent=message;$('adminMessage').className='admin-message show '+type;}
@@ -257,7 +316,11 @@ new_start = r"""async function startApp(){
   await window.CORAM_SUPABASE_SDK_READY;
   if(!window.coramSupabaseSDK?.createClient)throw new Error('A biblioteca de autenticação não foi carregada.');
   supabase=window.coramSupabaseSDK.createClient(config.url,config.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  supabase.auth.onAuthStateChange(event=>{
+  supabase.auth.onAuthStateChange((event,session)=>{
+   if(event==='PASSWORD_RECOVERY'){
+    window.coramPasswordRecoveryPending=true;currentUser=session?.user||currentUser;
+    setAuthMode('finish_password');showAuthGate('Defina uma nova senha para concluir a recuperação da sua conta.','success');
+   }
    if(event==='SIGNED_OUT'){
     currentUser=null;currentProfile=null;done=[];earnedBadgeCodes=[];
     const adminNav=$('adminNav');if(adminNav)adminNav.style.display='none';
