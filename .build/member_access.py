@@ -450,6 +450,8 @@ async function authSubmit(e){
    showAuthMessage('Esse e-mail já pertence a outra conta. Por segurança, o aplicativo não mistura os progressos automaticamente. Entre com ele somente se já for o seu perfil correto; caso contrário, use outro e-mail.','error');
   }else if(/invalid login credentials/i.test(message)){
    showAuthMessage('E-mail ou senha incorretos. Confira os dados e tente novamente.','error');
+  }else if(/email rate limit exceeded|rate limit.*email|email.*rate limit/i.test(message)){
+   showAuthMessage('O serviço de e-mail atingiu o limite temporário de envios. Aguarde um pouco antes de tentar novamente. Não clique várias vezes em “Enviar confirmação”. Se o aviso continuar, a igreja precisará configurar um serviço SMTP próprio no Supabase.','error');
   }else if(/email not confirmed/i.test(message)){
    showAuthMessage('Confirme seu e-mail antes de entrar.','error');
   }else showAuthMessage(message,'error');
@@ -523,8 +525,7 @@ function showAccountProtectionPrompt(){
  card.id='coramAccountProtectionPrompt';
  card.setAttribute('role','status');
  card.setAttribute('aria-live','polite');
- card.innerHTML='<div class="coram-protect-icon" aria-hidden="true">🔒</div><div class="coram-protect-copy"><strong></strong><span>Adicione um e-mail à sua conta para continuar seu plano em outro aparelho, se precisar.</span><div class="coram-protect-actions"><button type="button" class="coram-protect-link">Vincular e-mail</button><button type="button" class="coram-protect-later" aria-label="Fechar aviso">Agora não</button></div></div>';
- card.querySelector('strong').textContent=(name?name+', ':'')+'mantenha suas leituras seguras';
+ card.innerHTML='<div class="coram-protect-icon" aria-hidden="true">🔒</div><div class="coram-protect-copy"><strong>Proteja seu progresso!</strong><span>Vincule seu e-mail para não perder suas leituras, mesmo se trocar de aparelho ou perder o acesso ao navegador.</span><div class="coram-protect-actions"><button type="button" class="coram-protect-link">Proteger meu progresso</button><button type="button" class="coram-protect-later" aria-label="Fechar aviso">Agora não</button></div></div>';
  const style=document.createElement('style');
  style.textContent='#coramAccountProtectionPrompt{position:fixed;z-index:10040;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(460px,calc(100vw - 28px));box-sizing:border-box;display:flex;gap:12px;align-items:flex-start;padding:15px 16px;border:1px solid #eadcc9;border-radius:16px;background:#fffdf9;color:#512630;box-shadow:0 12px 34px rgba(55,30,24,.16);font:500 12px/1.45 system-ui,sans-serif;animation:coramProtectIn .24s ease-out}#coramAccountProtectionPrompt .coram-protect-icon{font-size:23px;line-height:1.2}#coramAccountProtectionPrompt .coram-protect-copy{min-width:0;flex:1}#coramAccountProtectionPrompt strong{display:block;font-size:14px;margin-bottom:3px;color:#682632}#coramAccountProtectionPrompt span{display:block;color:#756965}#coramAccountProtectionPrompt .coram-protect-actions{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}#coramAccountProtectionPrompt button{font:700 11px system-ui,sans-serif;cursor:pointer;border:0}#coramAccountProtectionPrompt .coram-protect-link{background:#782532;color:white;border-radius:9px;padding:9px 12px}#coramAccountProtectionPrompt .coram-protect-later{background:transparent;color:#756965;padding:8px 2px}@keyframes coramProtectIn{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}@media(prefers-reduced-motion:reduce){#coramAccountProtectionPrompt{animation:none}}';
  document.head.appendChild(style);
