@@ -34,6 +34,56 @@ h = h[:start] + auth_dialog + h[end:]
 # Use the bundled logo's actual format.
 h = h.replace("assets/coram-deo-logo.png", "assets/coram-deo-logo.webp")
 
+# Load the Supabase SDK from a primary CDN, with an official fallback.
+sdk_tags = end_marker + '\\n<script src="supabase-config.js"></script>\\n<script>'
+sdk_loader = """<script src="supabase-config.js"></script>
+<script>
+window.CORAM_SUPABASE_SDK_READY = new Promise((resolve, reject) => {
+  const sources = [
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+    "https://unpkg.com/@supabase/supabase-js@2"
+  ];
+  let index = 0;
+  const loadNext = () => {
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      resolve(); return;
+    }
+    if (index >= sources.length) {
+      reject(new Error("As duas fontes da biblioteca falharam ao carregar."));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = sources[index++];
+    script.async = true;
+    let finished = false;
+    const timer = setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      loadNext();
+    }, 8000);
+    script.onload = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      if (window.supabase && typeof window.supabase.createClient === "function") resolve();
+      else loadNext();
+    };
+    script.onerror = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      loadNext();
+    };
+    document.head.appendChild(script);
+  };
+  loadNext();
+});
+</script>
+<script>"""
+if sdk_tags not in h:
+    raise SystemExit("Não encontrei a sequência original de scripts do Supabase.")
+h = h.replace(sdk_tags, sdk_loader, 1)
+
 # Rename app metadata shown by browsers and the installed PWA.
 h = h.replace('<meta name="apple-mobile-web-app-title" content="Coram Deo 2027">',
               '<meta name="apple-mobile-web-app-title" content="Plano Bíblico 2027">')
@@ -63,7 +113,8 @@ if "function setAuthMode(mode)" in h:
 # Name-only access uses a Supabase anonymous user behind the scenes.
 # The visible interface has no cadastro, email, or password fields.
 new_submit = """async function authSubmit(e){
- e.preventDefault();if(busy||!supabase)return;
+ e.preventDefault();if(busy)return;
+ if(!supabase){showAuthMessage('O serviço de acesso ainda está carregando. Aguarde alguns segundos e tente novamente.','error');return;}
  const full_name=$('authName').value.trim();
  if(full_name.length<2){showAuthMessage('Digite seu nome (pelo menos 2 caracteres).','error');return;}
  busy=true;$('authSubmit').disabled=true;$('authSubmit').textContent='Entrando…';hideAuthMessage();
@@ -103,6 +154,8 @@ for stale in ['id="authEmail"', 'id="authPassword"', 'id="authSwitch"', 'signInW
         raise SystemExit("O HTML ainda contém um elemento antigo: " + stale)
 if 'signInAnonymously' not in h or 'id="authName"' not in h:
     raise SystemExit("A entrada simples por nome não foi aplicada.")
+if 'CORAM_SUPABASE_SDK_READY' not in h or 'unpkg.com/@supabase/supabase-js@2' not in h:
+    raise SystemExit("O carregamento alternativo do Supabase não foi aplicado.")
 
 # Replace startApp completely so it never references removed auth controls.
 new_start_app = """async function startApp(){
@@ -137,9 +190,12 @@ new_start_app = """async function startApp(){
   if(!config.url||!config.anonKey){
    showAuthGate('O serviço de acesso ainda não está configurado. Tente novamente mais tarde.','error');return;
   }
-  if(!window.supabase?.createClient){
-   showAuthGate('O serviço de autenticação não carregou. Confira sua conexão e atualize a página.','error');return;
+  try{
+   await window.CORAM_SUPABASE_SDK_READY;
+  }catch(sdkError){
+   throw new Error('Não foi possível carregar a biblioteca de autenticação. Verifique sua conexão e atualize a página. '+(sdkError?.message||''));
   }
+  if(!window.supabase?.createClient)throw new Error('A biblioteca foi carregada, mas não disponibilizou createClient.');
 
   supabase=window.supabase.createClient(config.url,config.anonKey,{
    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
