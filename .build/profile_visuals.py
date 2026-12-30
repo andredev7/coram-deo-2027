@@ -293,7 +293,7 @@ ux_css = """
  .brand-caption{font-size:8px!important}
 }
 .peek-btn{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;font-size:16px!important;margin-left:4px!important}
-#todaycards>.check{margin:0 0 10px}
+#todaycards>.check{grid-column:1/-1;margin:0 0 10px}
 """
 h = h.replace("</style>", ux_css + "\n</style>", 1)
 
