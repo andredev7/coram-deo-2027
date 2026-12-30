@@ -203,16 +203,32 @@ hero_script = """
 document.addEventListener('DOMContentLoaded',()=>{
  const homeHeading=document.querySelector('#home > .page-heading');
  if(homeHeading)homeHeading.remove();
- const tagline=document.querySelector('.sidebar-intro p');
+ const intro=document.querySelector('.sidebar-intro');
+ const tagline=intro?.querySelector('p');
  if(tagline){
   tagline.textContent='Uma jornada diária pelas Escrituras: cresça no conhecimento de Deus e permaneça na Palavra durante todo o ano.';
   tagline.classList.add('hero-subtitle-readable');
  }
+ const syncIntroVisibility=()=>{
+  if(!intro)return;
+  const home=document.querySelector('#home');
+  const homeVisible=!!home&&getComputedStyle(home).display!=='none'&&!home.hidden;
+  intro.hidden=!homeVisible;
+  intro.setAttribute('aria-hidden',String(!homeVisible));
+ };
+ syncIntroVisibility();
+ const home=document.querySelector('#home');
+ if(home){
+  new MutationObserver(syncIntroVisibility).observe(home,{attributes:true,attributeFilter:['class','style','hidden']});
+ }
+ document.querySelectorAll('.nav button').forEach(button=>{
+  button.addEventListener('click',()=>requestAnimationFrame(syncIntroVisibility));
+ });
 });
 </script>
 """
 h = h.replace("</body>", hero_script + "\n</body>", 1)
-h = h.replace("</style>", ".hero-subtitle-readable{font-size:clamp(15px,4vw,18px)!important;line-height:1.55!important;max-width:42rem!important;margin-top:14px!important;color:#786b66!important}\n</style>", 1)
+h = h.replace("</style>", ".sidebar-intro[hidden]{display:none!important}.hero-subtitle-readable{font-size:clamp(15px,4vw,18px)!important;line-height:1.55!important;max-width:42rem!important;margin-top:14px!important;color:#786b66!important}\n</style>", 1)
 if "hero-subtitle-readable" not in h:
     raise SystemExit("Ajuste da apresentação inicial não foi aplicado.")
 
