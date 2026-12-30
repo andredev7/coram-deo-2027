@@ -73,7 +73,7 @@ new_mode = """function setAuthMode(mode='member'){
  $('authSubmit').textContent=member?'Entrar no plano':link?'Enviar confirmação':finish?'Salvar senha':signup?'Criar acesso ADM':'Entrar como ADM';
  $('authSwitch').style.display=(member||admin||signup)?'block':'none';
  $('authSwitch').textContent=member?'Acesso administrativo':signup?'Voltar para login ADM':'Entrar como membro';
- $('authFirstAdmin').style.display='none';
+ const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.style.display='none';
  $('authForgot').style.display=admin?'block':'none';
  $('authPassword').autocomplete=signup||finish?'new-password':'current-password';
  $('authPassword').placeholder=signup||finish?'Crie uma senha com pelo menos 8 caracteres':'Sua senha';
