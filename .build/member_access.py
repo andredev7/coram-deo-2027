@@ -410,7 +410,7 @@ async function authSubmit(e){
     setAuthMode('member_finish');$('authEmail').value=email;
     showAuthMessage('E-mail vinculado. Agora crie uma senha para entrar no mesmo perfil em outros aparelhos.','success');
    }else{
-    showAuthMessage('Enviamos uma confirmação para '+email+'. Abra o e-mail e confirme o endereço. Depois, volte ao aplicativo para criar sua senha. Suas leituras e medalhas continuam neste perfil.','success');
+    showAuthMessage('Enviamos uma confirmação para '+email+'. Abra o link no mesmo navegador em que iniciou esta vinculação. Depois, volte ao aplicativo para criar sua senha. Suas leituras e medalhas continuam neste perfil.','success');
    }
   }else if(authMode==='member_finish'||authMode==='admin_finish'){
    if(!currentUser)throw new Error('Sua sessão de confirmação expirou. Entre novamente ou solicite outro link de recuperação.');
@@ -432,7 +432,7 @@ async function authSubmit(e){
   if(authMode==='member'&&/duplicate key|unique constraint|profiles_normalized_name_uidx|database error saving new user/i.test(message)){
    showAuthMessage('Esse nome já está em uso. Escolha outro nome ou acrescente seu sobrenome.','error');
   }else if(/email_exists|email address.*already|already registered/i.test(message)){
-   showAuthMessage('Esse e-mail já está vinculado a outra conta. Entre com ele pela opção “Já tenho uma conta” ou use outro endereço.','error');
+   showAuthMessage('Esse e-mail já pertence a outra conta. Por segurança, o aplicativo não mistura os progressos automaticamente. Entre com ele somente se já for o seu perfil correto; caso contrário, use outro e-mail.','error');
   }else if(/invalid login credentials/i.test(message)){
    showAuthMessage('E-mail ou senha incorretos. Confira os dados e tente novamente.','error');
   }else if(/email not confirmed/i.test(message)){
