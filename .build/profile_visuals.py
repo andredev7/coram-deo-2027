@@ -244,7 +244,7 @@ end = h.find("\nfunction readingCell(", start)
 if start < 0 or end < 0: raise SystemExit("Não encontrei renderCommunity.")
 h = h[:start] + community_function + h[end:]
 
-button_html = """<button class="check \${done.includes(x.date)?'done':''}" onclick="toggle('\${x.date}')">\${done.includes(x.date)?'✓ Dia concluído':'Marcar o dia como concluído'}</button>"""
+button_html = """<button class="check ${done.includes(x.date)?'done':''}" onclick="toggle('${x.date}')">${done.includes(x.date)?'✓ Dia concluído':'Marcar o dia como concluído'}</button>"""
 if button_html not in h: raise SystemExit("Botão duplicado não encontrado.")
 h = h.replace(button_html, "", 1)
 pattern = r"(\$\('todaycards'\)\.innerHTML=.*?\.join\(''\);)"
@@ -256,11 +256,11 @@ if count != 1: raise SystemExit("Falha ao adicionar botão único.")
 old_progress = """const percent=Math.round(done.length/365*100);
  $('percent').textContent=percent+'%';
  $('bar').style.width=percent+'%';
- $('progressdetail').textContent=\`\${done.length} de 365 dias concluídos na sua conta.\`;"""
+ $('progressdetail').textContent=`${done.length} de 365 dias concluídos na sua conta.`;"""
 new_progress = """const percent=done.length===0?0:Math.max(0.1,Math.round(done.length/365*1000)/10);
  $('percent').textContent=done.length+' / 365 · '+percent.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
  $('bar').style.width=percent+'%';
- $('progressdetail').textContent=\`\${done.length} de 365 dias concluídos na sua conta.\`;"""
+ $('progressdetail').textContent=`${done.length} de 365 dias concluídos na sua conta.`;"""
 if old_progress not in h: raise SystemExit("Cálculo de progresso não encontrado.")
 h = h.replace(old_progress, new_progress, 1)
 
