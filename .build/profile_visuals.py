@@ -459,9 +459,9 @@ accessibility_html = """
 </aside>
 """
 if 'id="accessibilityToggle"' not in h:
-    insert_at = h.find('<section id="home"')
+    insert_at = h.find('<main class="app">')
     if insert_at < 0:
-        raise SystemExit("Não encontrei a tela inicial para inserir os controles de acessibilidade.")
+        raise SystemExit("Não encontrei a estrutura principal para inserir os controles de acessibilidade.")
     h = h[:insert_at] + accessibility_html + "\n" + h[insert_at:]
 
 accessibility_script = r"""
