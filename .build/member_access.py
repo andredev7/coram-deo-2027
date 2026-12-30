@@ -68,16 +68,16 @@ new_mode = """function setAuthMode(mode='member'){
  $('authTitle').textContent=member?'Vamos caminhar juntos?':link?'Ativar acesso administrativo.':finish?'Defina sua senha.':signup?'Primeiro acesso administrativo.':'Acesso administrativo.';
  $('authSubtitle').textContent=member?'Digite seu nome para entrar no plano bíblico e aparecer na comunidade.':link?'Este perfil será vinculado ao e-mail administrativo. Seu histórico será preservado.':finish?'Confirme uma senha para usar seu acesso administrativo em outros aparelhos.':signup?'Crie o acesso inicial usando somente o e-mail autorizado.':'Entre com o e-mail e a senha do administrador.';
  $('authNameWrap').style.display=showName?'block':'none';$('authName').required=showName;
- $('authEmailWrap').style.display=showEmail?'block':'none';$('authEmail').required=showEmail;$('authEmail').readOnly=link;
+ $('authEmailWrap').style.display=showEmail?'block':'none';$('authEmail').required=showEmail;$('authEmail').readOnly=false;
  $('authPasswordWrap').style.display=showPassword?'block':'none';$('authPassword').required=showPassword;
  $('authSubmit').textContent=member?'Entrar no plano':link?'Enviar confirmação':finish?'Salvar senha':signup?'Criar acesso ADM':'Entrar como ADM';
  $('authSwitch').style.display=(member||admin||signup)?'block':'none';
  $('authSwitch').textContent=member?'Acesso administrativo':signup?'Voltar para login ADM':'Entrar como membro';
- $('authFirstAdmin').style.display=admin?'block':'none';
+ $('authFirstAdmin').style.display='none';
  $('authForgot').style.display=admin?'block':'none';
  $('authPassword').autocomplete=signup||finish?'new-password':'current-password';
  $('authPassword').placeholder=signup||finish?'Crie uma senha com pelo menos 8 caracteres':'Sua senha';
- if(admin||signup||link){$('authEmail').value='andretakeo61@gmail.com';$('authEmail').readOnly=true;}
+ if(admin||signup||link){$('authEmail').value='';$('authEmail').readOnly=false;}
  else{$('authEmail').readOnly=false;if(member)$('authEmail').value='';}
 }"""
 h, n = re.subn(r'function setAuthMode\(.*?\n\}', lambda _: new_mode, h, count=1, flags=re.S)
@@ -95,7 +95,7 @@ new_load = """async function loadAccount(user){
   setAuthMode('member');showAuthGate('Esse acesso não está autorizado como administrador. Os demais participantes entram somente com nome.','error');return;
  }
  if(profile.is_admin===true&&user.user_metadata?.coram_password_pending===true){
-  currentProfile=profile;$('authEmail').value=user.email||'andretakeo61@gmail.com';
+  currentProfile=profile;$('authEmail').value=user.email||'';
   setAuthMode('admin_finish');showAuthGate('Confirmação recebida. Agora crie sua senha administrativa.','success');return;
  }
  currentProfile=profile;
@@ -115,7 +115,7 @@ h, n = re.subn(r'async function loadAccount\(user\)\s*\{.*?(?=async function aut
 if n != 1:
     raise SystemExit("Não consegui substituir loadAccount().")
 
-new_auth = r"""const CORAM_ADMIN_EMAIL='andretakeo61@gmail.com';
+new_auth = r"""
 function normalizeMemberName(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
 
 async function authSubmit(e){
@@ -126,7 +126,7 @@ async function authSubmit(e){
   if(fullName.length<2||fullName.length>70){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
   if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
  }else{
-  if(email!==CORAM_ADMIN_EMAIL){showAuthMessage('Somente o e-mail administrativo autorizado pode usar esse acesso.','error');return;}
+  
   if(authMode!=='admin_link'&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
  }
  busy=true;$('authSubmit').disabled=true;hideAuthMessage();
@@ -137,24 +137,24 @@ async function authSubmit(e){
    if(error)throw error;
    if(data.user)await loadAccount(data.user);
   }else if(authMode==='admin'){
-   const {data,error}=await supabase.auth.signInWithPassword({email:CORAM_ADMIN_EMAIL,password});
+   const {data,error}=await supabase.auth.signInWithPassword({email,password});
    if(error)throw error;
    if(data.user)await loadAccount(data.user);
   }else if(authMode==='admin_signup'){
    const {data,error}=await supabase.auth.signUp({
-    email:CORAM_ADMIN_EMAIL,password,
+    email,password,
     options:{data:{full_name:'André Takeo',coram_password_pending:false},emailRedirectTo:window.location.origin+window.location.pathname}
    });
    if(error)throw error;
    if(data.session&&data.user)await loadAccount(data.user);
-   else{setAuthMode('admin');showAuthMessage('Enviamos a confirmação para '+CORAM_ADMIN_EMAIL+'. Abra o e-mail e confirme o endereço. Depois volte aqui e entre com a senha que acabou de criar.','success');}
+   else{setAuthMode('admin');showAuthMessage('Enviamos a confirmação para ''+email+''. Abra o e-mail e confirme o endereço. Depois volte aqui e entre com a senha que acabou de criar.','success');}
   }else if(authMode==='admin_link'){
    if(currentUser?.is_anonymous!==true)throw new Error('Para vincular o acesso ADM, abra esta opção dentro do perfil que deseja manter.');
-   const metadata={...(currentUser.user_metadata||{}),full_name:'André Takeo',coram_password_pending:true,coram_pending_email:CORAM_ADMIN_EMAIL};
-   const {data,error}=await supabase.auth.updateUser({email:CORAM_ADMIN_EMAIL,data:metadata});
+   const metadata={...(currentUser.user_metadata||{}),full_name:'André Takeo',coram_password_pending:true,coram_pending_email:email};
+   const {data,error}=await supabase.auth.updateUser({email,data:metadata});
    if(error)throw error;
    currentUser=data.user||currentUser;
-   showAuthMessage('Enviamos uma confirmação para '+CORAM_ADMIN_EMAIL+'. Abra o e-mail neste mesmo aparelho e confirme. Seu ID, leituras e medalhas serão preservados. Depois da confirmação, você definirá a senha.','success');
+   showAuthMessage('Enviamos uma confirmação para ''+email+''. Abra o e-mail neste mesmo aparelho e confirme. Seu ID, leituras e medalhas serão preservados. Depois da confirmação, você definirá a senha.','success');
   }else if(authMode==='admin_finish'){
    if(!currentUser)throw new Error('A sessão de confirmação não está disponível. Abra novamente o link recebido por e-mail.');
    const metadata={...(currentUser.user_metadata||{}),coram_password_pending:false,coram_pending_email:''};
@@ -184,7 +184,7 @@ async function authSubmit(e){
 
 async function requestPasswordReset(){
  const email=$('authEmail').value.trim().toLowerCase();
- if(email!==CORAM_ADMIN_EMAIL){showAuthMessage('A recuperação está disponível somente para o e-mail administrativo autorizado.','error');return;}
+ 
  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
  if(error)showAuthMessage(error.message,'error');
  else showAuthMessage('Enviamos um link de recuperação para o e-mail administrativo.','success');
