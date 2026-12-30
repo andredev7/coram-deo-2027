@@ -169,13 +169,19 @@ async function requestPasswordReset(){
 }
 
 function showAdminMessage(message,type='success'){$('adminMessage').textContent=message;$('adminMessage').className='admin-message show '+type;}
+async function callAdmin(action,payload={}){
+ const {data,error}=await supabase.functions.invoke('admin-invite-member',{body:{action,...payload}});
+ if(error){let detail=error.message;try{const body=await error.context.json();detail=body.error||detail;}catch{}throw new Error(detail);}
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
 async function renderAdminMembers(){
  if(currentProfile?.is_admin!==true)return;
  const host=$('adminMemberList');if(!host)return;
  host.innerHTML='<div class="admin-empty">Carregando membros…</div>';
- const {data,error}=await supabase.rpc('admin_list_members');
- if(error){host.innerHTML='<div class="admin-empty">Não foi possível carregar os membros: '+escapeHTML(error.message)+'</div>';return;}
- const members=data||[];$('adminMemberCount').textContent=members.length+' '+(members.length===1?'membro':'membros');
+ let result;
+ try{result=await callAdmin('list');}catch(error){host.innerHTML='<div class="admin-empty">Não foi possível carregar os membros: '+escapeHTML(error.message)+'</div>';return;}
+ const members=result?.members||[];$('adminMemberCount').textContent=members.length+' '+(members.length===1?'membro':'membros');
  if(!members.length){host.innerHTML='<div class="admin-empty">Nenhum membro cadastrado ainda.</div>';return;}
  host.innerHTML=members.map(m=>{
   const self=m.member_id===currentUser.id,admin=m.is_admin===true,days=Number(m.completed_days||0);
@@ -189,16 +195,15 @@ async function renderAdminMembers(){
   const member=members.find(m=>m.member_id===btn.dataset.adminEdit);if(!member)return;
   const next=prompt('Novo nome do membro:',member.full_name||'');if(next===null)return;
   const name=next.trim();if(name.length<2||name.length>70){showAdminMessage('O nome precisa ter entre 2 e 70 caracteres.','error');return;}
-  const {error}=await supabase.rpc('admin_update_member_name',{target_user_id:member.member_id,new_full_name:name});
-  if(error){showAdminMessage(error.message,'error');return;}
+  try{await callAdmin('rename',{member_id:member.member_id,full_name:name});}
+  catch(error){showAdminMessage(error.message,'error');return;}
   showAdminMessage('Nome atualizado com sucesso.');await renderAdminMembers();await renderCommunity();
  }));
  host.querySelectorAll('[data-admin-remove]').forEach(btn=>btn.addEventListener('click',async()=>{
   const member=members.find(m=>m.member_id===btn.dataset.adminRemove);if(!member)return;
   if(!confirm('Remover '+member.full_name+' ('+member.email+')? O acesso, perfil, progresso e medalhas desta conta serão apagados. Esta ação não pode ser desfeita.'))return;
-  const {data,error}=await supabase.rpc('admin_remove_member',{target_user_id:member.member_id});
-  if(error){showAdminMessage(error.message,'error');return;}
-  if(data!==true){showAdminMessage('O membro não foi encontrado.','error');return;}
+  try{await callAdmin('remove',{member_id:member.member_id});}
+  catch(error){showAdminMessage(error.message,'error');return;}
   showAdminMessage('Membro removido. O perfil e o progresso também foram excluídos.');await renderAdminMembers();await renderCommunity();
  }));
 }
@@ -209,13 +214,7 @@ async function inviteAdminMember(event){
  if(full_name.length<2||full_name.length>70){showAdminMessage('Informe um nome entre 2 e 70 caracteres.','error');return;}
  const btn=$('adminInviteSubmit');btn.disabled=true;btn.textContent='Enviando…';
  try{
-  const {data,error}=await supabase.functions.invoke('admin-invite-member',{body:{full_name,email}});
-  if(error){
-   let detail=error.message;
-   try{const body=await error.context.json();detail=body.error||detail;}catch{}
-   throw new Error(detail);
-  }
-  if(data?.error)throw new Error(data.error);
+  const data=await callAdmin('invite',{full_name,email});
   $('adminInviteForm').reset();showAdminMessage(data?.message||'Convite enviado por e-mail.');await renderAdminMembers();
  }catch(err){showAdminMessage(err?.message||'Não foi possível enviar o convite.','error');}
  finally{btn.disabled=false;btn.textContent='Enviar convite';}
