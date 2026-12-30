@@ -1038,3 +1038,60 @@ if "/* coram-brand-home-final */\n.app{width:100%!important;max-width:none!impor
     raise SystemExit("A regra de largura total não foi recuperada após normalizar o CSS.")
 p.write_text(h, encoding="utf-8")
 print("CSS final normalizado e layout full-width confirmado.")
+
+# Personalized toast when a member unlocks a new medal.
+h = p.read_text(encoding="utf-8")
+medal_toast_script = r"""
+<script>
+(()=>{
+ if(window.__coramMedalToastInstalled)return;
+ window.__coramMedalToastInstalled=true;
+ const css=document.createElement('style');
+ css.textContent=`
+ #coramMedalToast{position:fixed;z-index:10050;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,18px);width:min(440px,calc(100vw - 28px));padding:14px 17px;border:1px solid #e5cfaa;border-radius:16px;background:#fffdf8;color:#54252d;box-shadow:0 14px 38px #2914112b;display:flex;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;font:500 13px/1.45 system-ui,sans-serif}
+ #coramMedalToast.show{opacity:1;transform:translate(-50%,0)}
+ #coramMedalToast .medal-toast-icon{font-size:28px;line-height:1}
+ #coramMedalToast strong{display:block;font-weight:850;font-size:14px;margin-bottom:2px}
+ @media(prefers-reduced-motion:reduce){#coramMedalToast{transition:none}}
+ `;
+ document.head.appendChild(css);
+ const toast=document.createElement('div');
+ toast.id='coramMedalToast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');
+ document.body.appendChild(toast);
+ let hideTimer=null;
+ function congratulate(badge){
+  const name=(typeof currentProfile!=='undefined'&&currentProfile?.full_name)||'Parabéns';
+  toast.innerHTML='<span class="medal-toast-icon">'+String(badge.icon||'🏅')+'</span><span><strong>'+name.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+', parabéns!</strong>Você conquistou a medalha '+String(badge.name||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'!</span>';
+  toast.classList.add('show');
+  if(hideTimer)clearTimeout(hideTimer);
+  hideTimer=setTimeout(()=>toast.classList.remove('show'),5200);
+ }
+ function install(){
+  if(typeof window.toggle!=='function'||typeof earnedBadgeCodes==='undefined'||typeof BADGES==='undefined')return false;
+  if(window.toggle.__coramMedalWrapped)return true;
+  const original=window.toggle;
+  const wrapped=async function(...args){
+   const before=new Set(Array.isArray(earnedBadgeCodes)?earnedBadgeCodes:[]);
+   const result=await original.apply(this,args);
+   const unlocked=BADGES.find(b=>!before.has(b.code)&&Array.isArray(earnedBadgeCodes)&&earnedBadgeCodes.includes(b.code));
+   if(unlocked)congratulate(unlocked);
+   return result;
+  };
+  wrapped.__coramMedalWrapped=true;
+  window.toggle=wrapped;
+  return true;
+ }
+ if(!install()){
+  let attempts=0;
+  const retry=setInterval(()=>{attempts++;if(install()||attempts>=40)clearInterval(retry);},250);
+ }
+})();
+</script>
+"""
+if 'coramMedalToastInstalled' not in h:
+    h = h.replace("</body>", medal_toast_script + "\\n</body>", 1)
+if 'coramMedalToastInstalled' not in h or 'window.toggle.__coramMedalWrapped' not in h:
+    raise SystemExit("Validação da notificação de medalha falhou.")
+p.write_text(h, encoding="utf-8")
+print("Notificação personalizada de medalhas integrada.")
+
