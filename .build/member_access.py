@@ -74,7 +74,7 @@ new_mode = """function setAuthMode(mode='member'){
  if(link)$('authEmail').value='andretakeo61@gmail.com';
  if(member)$('authEmail').value='';
 }"""
-h, n = re.subn(r'function setAuthMode\(.*?\n\}', new_mode, h, count=1, flags=re.S)
+h, n = re.subn(r'function setAuthMode\(.*?\n\}', lambda _: new_mode, h, count=1, flags=re.S)
 if n != 1:
     raise SystemExit("Não consegui substituir setAuthMode().")
 
@@ -105,7 +105,7 @@ new_load = """async function loadAccount(user){
  if(currentProfile.is_admin)await renderAdminMembers();
 }
 """
-h, n = re.subn(r'async function loadAccount\(user\)\s*\{.*?(?=async function authSubmit\()', new_load, h, count=1, flags=re.S)
+h, n = re.subn(r'async function loadAccount\(user\)\s*\{.*?(?=async function authSubmit\()', lambda _: new_load, h, count=1, flags=re.S)
 if n != 1:
     raise SystemExit("Não consegui substituir loadAccount().")
 
@@ -224,7 +224,7 @@ async function renderAdminMembers(){
  }));
 }
 """
-h, n = re.subn(r'async function authSubmit\(e\)\s*\{.*?(?=async function startApp\()', new_auth, h, count=1, flags=re.S)
+h, n = re.subn(r'async function authSubmit\(e\)\s*\{.*?(?=async function startApp\()', lambda _: new_auth, h, count=1, flags=re.S)
 if n != 1:
     raise SystemExit("Não consegui substituir o fluxo de autenticação/admin.")
 
@@ -284,7 +284,7 @@ new_start = r"""async function startApp(){
  }
 }
 startApp();"""
-h, n = re.subn(r'async function startApp\(\)\s*\{.*?\n\}\s*\nstartApp\(\);', new_start, h, count=1, flags=re.S)
+h, n = re.subn(r'async function startApp\(\)\s*\{.*?\n\}\s*\nstartApp\(\);', lambda _: new_start, h, count=1, flags=re.S)
 if n != 1:
     raise SystemExit("Não consegui corrigir a inicialização do aplicativo.")
 
