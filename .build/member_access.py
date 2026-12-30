@@ -566,5 +566,26 @@ for token in ["member_login","member_link","member_finish","updateUser({email,da
  if token not in h: raise SystemExit("Validação de recuperação de conta falhou: "+token)
 
 
+
+# Prevent the anonymous sign-in gate from flashing while the persisted session is restored.
+h = h.replace(
+    ".admin-note{padding:14px 16px;margin:16px 0 20px;border-radius:12px;background:#f8f3ed;color:#766865;font-size:11px;line-height:1.5}",
+    ".admin-note{padding:14px 16px;margin:16px 0 20px;border-radius:12px;background:#f8f3ed;color:#766865;font-size:11px;line-height:1.5}\\nhtml:not(.coram-auth-ready) #authGate{visibility:hidden!important;opacity:0!important;pointer-events:none!important}"
+)
+h = h.replace(
+    "const {data,error}=await supabase.auth.getSession();if(error)throw error;",
+    "const {data,error}=await supabase.auth.getSession();if(error)throw error;document.documentElement.classList.add('coram-auth-ready');"
+)
+h = h.replace(
+    "hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();",
+    "document.documentElement.classList.add('coram-auth-ready');hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();"
+)
+h = h.replace(
+    "console.error('Falha ao iniciar Plano Bíblico Coram Deo:',error);",
+    "document.documentElement.classList.add('coram-auth-ready');console.error('Falha ao iniciar Plano Bíblico Coram Deo:',error);"
+)
+if "coram-auth-ready" not in h:
+    raise SystemExit("Falha ao instalar proteção contra flash da tela de cadastro.")
+
 p.write_text(h, encoding="utf-8")
 print("Acesso por nome único + administrador preparado.")
