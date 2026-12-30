@@ -18,7 +18,7 @@ auth = """<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" a
       <div id="authNameWrap"><label for="authName">Seu nome</label><input id="authName" type="text" autocomplete="name" maxlength="70" required placeholder="Como podemos chamar você?"></div>
       <div id="authEmailWrap" style="display:none"><label for="authEmail">E-mail administrativo</label><input id="authEmail" type="email" autocomplete="username" maxlength="254" placeholder="E-mail do administrador"></div>
       <div id="authPasswordWrap" style="display:none"><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Sua senha"></div>
-      <button class="auth-action" id="authSubmit" type="submit">Entrar no plano</button>
+      <button class="auth-action" id="authSubmit" type="submit" disabled>Carregando acesso…</button>
     </form>
     <button class="auth-switch" id="authSwitch" type="button">Acesso administrativo</button>
     <button class="auth-forgot" id="authFirstAdmin" type="button" style="display:none">Primeiro acesso ADM? Criar acesso</button>
@@ -244,7 +244,7 @@ new_start = r"""async function startApp(){
   document.querySelectorAll('.nav button').forEach(button=>button.onclick=()=>tab(button.dataset.tab));
   const authForm=$('authForm');if(!authForm)throw new Error('O formulário de acesso não foi encontrado.');
   authForm.addEventListener('submit',authSubmit);
-  const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':'member'));
+  const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':authMode==='admin_signup'?'admin':'member'));
   const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.addEventListener('click',()=>setAuthMode('admin_signup'));
   const forgot=$('authForgot');if(forgot)forgot.addEventListener('click',requestPasswordReset);
   const connectAdmin=$('adminConnectBtn');if(connectAdmin)connectAdmin.addEventListener('click',()=>{setAuthMode('admin_link');showAuthGate();});
@@ -254,6 +254,7 @@ new_start = r"""async function startApp(){
    const name=$('name').value.trim();if(name.length<2||name.length>70){alert('Informe um nome entre 2 e 70 caracteres.');return;}
    const normalized=normalizeMemberName(name);
    if(normalized==='andre taqueu'&&currentProfile?.is_admin!==true){alert('Esse nome é reservado ao administrador.');return;}
+   if(currentProfile?.is_admin===true&&normalized!=='andre taqueu'){alert('O nome administrativo é fixo: André Taqueu.');return;}
    const {data,error}=await supabase.from('profiles').update({full_name:name}).eq('id',currentUser.id).select('id,full_name,created_at,is_admin').single();
    if(error){alert(/unique|duplicate/i.test(error.message)?'Esse nome já está sendo usado por outro membro.':error.message);return;}
    currentProfile=data;$('name').value=data.full_name;renderStats();await renderCommunity();
@@ -265,6 +266,7 @@ new_start = r"""async function startApp(){
   await window.CORAM_SUPABASE_SDK_READY;
   if(!window.coramSupabaseSDK?.createClient)throw new Error('A biblioteca de autenticação não foi carregada.');
   supabase=window.coramSupabaseSDK.createClient(config.url,config.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  $('authSubmit').disabled=false;
   supabase.auth.onAuthStateChange((event,session)=>{
    if(event==='PASSWORD_RECOVERY'){
     window.coramPasswordRecoveryPending=true;currentUser=session?.user||currentUser;
@@ -279,6 +281,7 @@ new_start = r"""async function startApp(){
   const {data,error}=await supabase.auth.getSession();if(error)throw error;
   if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member');showAuthGate();}
  }catch(error){
+  const submit=$('authSubmit');if(submit)submit.disabled=true;
   console.error('Falha ao iniciar Plano Bíblico Coram Deo:',error);
   showAuthGate('Não foi possível iniciar o acesso. Atualize a página e tente novamente. Detalhe: '+(error?.message||'erro desconhecido'),'error');
  }
