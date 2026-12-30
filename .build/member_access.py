@@ -16,7 +16,7 @@ auth = """<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" a
     <p id="authSubtitle">Digite seu nome para entrar no plano bíblico e aparecer na comunidade.</p>
     <form id="authForm">
       <div id="authNameWrap"><label for="authName">Seu nome</label><input id="authName" type="text" autocomplete="name" maxlength="70" required placeholder="Como podemos chamar você?"></div>
-      <div id="authEmailWrap" style="display:none"><label for="authEmail">E-mail administrativo</label><input id="authEmail" type="email" autocomplete="username" maxlength="254" placeholder="E-mail do administrador"></div>
+      <div id="authEmailWrap" style="display:none"><label id="authEmailLabel" for="authEmail">Seu e-mail</label><input id="authEmail" type="email" autocomplete="email" maxlength="254" placeholder="voce@email.com"></div>
       <div id="authPasswordWrap" style="display:none"><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Sua senha"></div>
       <button class="auth-action" id="authSubmit" type="submit" disabled>Carregando acesso…</button>
     </form>
@@ -337,6 +337,8 @@ final_mode = r"""function setAuthMode(mode='member'){
  $('authSubtitle').textContent=member?'Digite seu nome para entrar no plano bíblico e aparecer na comunidade.':memberLogin?'Entre com o e-mail e a senha que você vinculou ao seu perfil.':memberLink?'Vincule um e-mail ao perfil atual. Depois da confirmação, crie uma senha para acessar suas leituras em outros aparelhos.':memberFinish?'Seu e-mail foi confirmado. Crie uma senha para entrar neste perfil em outros aparelhos.':adminFinish?'Defina uma nova senha para concluir o acesso administrativo.':adminSignup?'Crie o acesso administrativo autorizado.':'Entre com o e-mail e a senha do administrador.';
  $('authNameWrap').style.display=showName?'block':'none';$('authName').required=showName;
  $('authEmailWrap').style.display=showEmail?'block':'none';$('authEmail').required=showEmail;$('authEmail').readOnly=false;
+ const emailLabel=$('authEmailLabel');if(emailLabel)emailLabel.textContent=memberLink?'Seu e-mail':memberLogin?'E-mail da sua conta':'E-mail administrativo';
+ $('authEmail').placeholder=memberLink||memberLogin?'voce@email.com':'E-mail do administrador';
  $('authPasswordWrap').style.display=showPassword?'block':'none';$('authPassword').required=showPassword;
  $('authSubmit').textContent=member?'Entrar no plano':memberLogin||admin?'Entrar':memberLink?'Enviar confirmação':memberFinish?'Salvar senha':adminFinish?'Salvar senha':'Criar acesso ADM';
  $('authSwitch').style.display=(member||memberLogin||admin)?'block':'none';
