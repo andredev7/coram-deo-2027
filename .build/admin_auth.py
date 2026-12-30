@@ -238,7 +238,8 @@ new_start = r"""async function startApp(){
   const homeProgress=$('homeProgress');
   if(homeProgress){const openHistory=()=>{tab('profile');setTimeout(()=>$('readinghistory')?.scrollIntoView({behavior:'smooth',block:'start'}),80);};homeProgress.addEventListener('click',openHistory);homeProgress.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openHistory();}});}
   document.querySelectorAll('.nav button').forEach(button=>button.onclick=()=>tab(button.dataset.tab));
-  $('authForm').addEventListener('submit',authSubmit);
+  const authForm=$('authForm');
+  authForm.addEventListener('submit',authSubmit);
   $('authSwitch').addEventListener('click',()=>setAuthMode(authMode==='login'?'signup':'login'));
   $('authForgot').addEventListener('click',requestPasswordReset);
   $('adminInviteForm').addEventListener('submit',inviteAdminMember);
