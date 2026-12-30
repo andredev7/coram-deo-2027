@@ -124,7 +124,7 @@ async function authSubmit(e){
  const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,fullName=$('authName').value.trim();
  if(authMode==='member'){
   if(fullName.length<2||fullName.length>70){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
-  if(normalizeMemberName(fullName)==='andre taqueu'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
+  if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
  }else{
   if(email!==CORAM_ADMIN_EMAIL){showAuthMessage('Somente o e-mail administrativo autorizado pode usar esse acesso.','error');return;}
   if(authMode!=='admin_link'&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
@@ -143,14 +143,14 @@ async function authSubmit(e){
   }else if(authMode==='admin_signup'){
    const {data,error}=await supabase.auth.signUp({
     email:CORAM_ADMIN_EMAIL,password,
-    options:{data:{full_name:'André Taqueu',coram_password_pending:false},emailRedirectTo:window.location.origin+window.location.pathname}
+    options:{data:{full_name:'André Takeo',coram_password_pending:false},emailRedirectTo:window.location.origin+window.location.pathname}
    });
    if(error)throw error;
    if(data.session&&data.user)await loadAccount(data.user);
    else{setAuthMode('admin');showAuthMessage('Enviamos a confirmação para '+CORAM_ADMIN_EMAIL+'. Abra o e-mail e confirme o endereço. Depois volte aqui e entre com a senha que acabou de criar.','success');}
   }else if(authMode==='admin_link'){
    if(currentUser?.is_anonymous!==true)throw new Error('Para vincular o acesso ADM, abra esta opção dentro do perfil que deseja manter.');
-   const metadata={...(currentUser.user_metadata||{}),full_name:'André Taqueu',coram_password_pending:true,coram_pending_email:CORAM_ADMIN_EMAIL};
+   const metadata={...(currentUser.user_metadata||{}),full_name:'André Takeo',coram_password_pending:true,coram_pending_email:CORAM_ADMIN_EMAIL};
    const {data,error}=await supabase.auth.updateUser({email:CORAM_ADMIN_EMAIL,data:metadata});
    if(error)throw error;
    currentUser=data.user||currentUser;
@@ -259,8 +259,8 @@ new_start = r"""async function startApp(){
    if(!currentUser)return;
    const name=$('name').value.trim();if(name.length<2||name.length>70){alert('Informe um nome entre 2 e 70 caracteres.');return;}
    const normalized=normalizeMemberName(name);
-   if(normalized==='andre taqueu'&&currentProfile?.is_admin!==true){alert('Esse nome é reservado ao administrador.');return;}
-   if(currentProfile?.is_admin===true&&normalized!=='andre taqueu'){alert('O nome administrativo é fixo: André Taqueu.');return;}
+   if(normalized==='andre takeo'&&currentProfile?.is_admin!==true){alert('Esse nome é reservado ao administrador.');return;}
+   if(currentProfile?.is_admin===true&&normalized!=='andre takeo'){alert('O nome administrativo é fixo: André Takeo.');return;}
    const {data,error}=await supabase.from('profiles').update({full_name:name}).eq('id',currentUser.id).select('id,full_name,created_at,is_admin').single();
    if(error){alert(/unique|duplicate/i.test(error.message)?'Esse nome já está sendo usado por outro membro.':error.message);return;}
    currentProfile=data;$('name').value=data.full_name;renderStats();await renderCommunity();
