@@ -229,14 +229,9 @@ for pattern, replacement in schedule_fixes:
 
 community_function = """async function renderCommunity(){
  if(!supabase||!currentUser)return;
- const [{data:summary,error:sErr},{data:badges,error:bErr}]=await Promise.all([
-  supabase.from('community_reading_summary').select('user_id,full_name,created_at,avatar_url,completed_days').order('completed_days',{ascending:false}),
-  supabase.from('user_badges').select('user_id,badge_code')
- ]);
- if(sErr||bErr){$('memberlist').innerHTML='<p class="muted">Não foi possível carregar a comunidade agora.</p>';return;}
- const badgeMap=new Map();
- (badges||[]).forEach(r=>{if(!badgeMap.has(r.user_id))badgeMap.set(r.user_id,[]);badgeMap.get(r.user_id).push(r.badge_code)});
- const people=(summary||[]).map(p=>({id:p.user_id,name:p.full_name||'Membro da comunidade',days:Number(p.completed_days)||0,codes:badgeMap.get(p.user_id)||[],avatar:p.avatar_url||null})).sort((a,b)=>b.days-a.days||a.name.localeCompare(b.name,'pt-BR'));
+ const {data:summary,error:sErr}=await supabase.from('community_reading_summary').select('user_id,full_name,created_at,avatar_url,completed_days,badge_codes').order('completed_days',{ascending:false});
+ if(sErr){$('memberlist').innerHTML='<p class="muted">Não foi possível carregar a comunidade agora.</p>';return;}
+ const people=(summary||[]).map(p=>({id:p.user_id,name:p.full_name||'Membro da comunidade',days:Number(p.completed_days)||0,codes:p.badge_codes||[],avatar:p.avatar_url||null})).sort((a,b)=>b.days-a.days||a.name.localeCompare(b.name,'pt-BR'));
  $('communitycount').textContent=people.length;
  const countLabel=$('communitycount').nextElementSibling;
  if(countLabel)countLabel.textContent=people.length===1?'pessoa caminhando junta':'pessoas caminhando juntas';
