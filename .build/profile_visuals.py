@@ -222,18 +222,9 @@ for token in ["coram-avatars","avatar_url","uploadProfileAvatar","removeProfileA
 hero_script = """
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
- const clean=t=>(t||'').replace(/\\s+/g,' ').trim();
- const nodes=[...document.querySelectorAll('h1,h2,h3,p,div,span')];
- const duplicate=nodes.find(el=>el.children.length===0&&clean(el.textContent)==='Sua caminhada na Palavra.');
- if(duplicate){
-  let block=duplicate;
-  for(let i=0;i<7&&block.parentElement;i++){
-   block=block.parentElement;
-   if(/365\\s*DIAS/i.test(block.innerText||block.textContent||'')){block.remove();break;}
-  }
- }
- const tagline=nodes.find(el=>el.children.length===0&&clean(el.textContent)==='Um dia de cada vez. Juntos na Palavra.')
-  ||nodes.find(el=>el.children.length===0&&clean(el.textContent)==='Um dia de cada vez.');
+ const homeHeading=document.querySelector('#home > .page-heading');
+ if(homeHeading)homeHeading.remove();
+ const tagline=document.querySelector('.sidebar-intro p');
  if(tagline){
   tagline.textContent='Uma jornada diária pelas Escrituras: cresça no conhecimento de Deus e permaneça na Palavra durante todo o ano.';
   tagline.classList.add('hero-subtitle-readable');
