@@ -235,8 +235,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 </script>
 """
-h = h.replace("</body>", hero_script + "\\n</body>", 1)
-h = h.replace("</style>", ".hero-subtitle-readable{font-size:clamp(15px,4vw,18px)!important;line-height:1.55!important;max-width:42rem!important;margin-top:14px!important;color:#786b66!important}\\n</style>", 1)
+h = h.replace("</body>", hero_script + "\n</body>", 1)
+h = h.replace("</style>", ".hero-subtitle-readable{font-size:clamp(15px,4vw,18px)!important;line-height:1.55!important;max-width:42rem!important;margin-top:14px!important;color:#786b66!important}\n</style>", 1)
 if "hero-subtitle-readable" not in h:
     raise SystemExit("Ajuste da apresentação inicial não foi aplicado.")
 
