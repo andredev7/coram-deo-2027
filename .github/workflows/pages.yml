@@ -53,6 +53,8 @@ jobs:
           test -s site/index.html
           grep -q "signInAnonymously" site/index.html
           ! grep -q "authEmail" site/index.html
+          ! grep -q "authSwitch" site/index.html
+          grep -q "authForm.addEventListener(\x27submit\x27,authSubmit)" site/index.html
           test -s site/supabase-config.js
           test -s site/manifest.webmanifest
           test -s site/sw.js
