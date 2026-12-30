@@ -1,0 +1,47 @@
+name: Publicar Coram Deo 2027
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar arquivos do aplicativo
+        run: |
+          mkdir -p site extracted
+          unzip -q coram-deo-site.zip -d extracted
+          cp -R extracted/coram_deo_pwa/. site/
+          touch site/.nojekyll
+          test -f site/index.html
+          test -f site/supabase-config.js
+          test -f site/manifest.webmanifest
+          test -f site/sw.js
+
+      - name: Enviar artefato do site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
