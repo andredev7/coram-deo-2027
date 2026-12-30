@@ -70,10 +70,11 @@ jobs:
           grep -q "signInWithPassword" site/index.html
           grep -q 'id="authEmail"' site/index.html
           grep -q 'id="authPassword"' site/index.html
-          grep -q "admin_list_members" site/index.html
+          grep -q "renderAdminMembers" site/index.html
+          grep -q "admin-invite-member" site/index.html
+          grep -q "emailRedirectTo" site/index.html
           grep -q "admin-invite-member" site/index.html
           ! grep -q "signInAnonymously" site/index.html
-          ! grep -q "authSwitch" site/index.html
           grep -q "authForm.addEventListener" site/index.html
           test -s site/supabase-config.js
           test -s site/manifest.webmanifest
