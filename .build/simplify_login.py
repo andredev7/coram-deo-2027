@@ -35,7 +35,7 @@ h = h[:start] + auth_dialog + h[end:]
 h = h.replace("assets/coram-deo-logo.png", "assets/coram-deo-logo.webp")
 
 # Load the Supabase SDK from a primary CDN, with an official fallback.
-sdk_tags = end_marker + '\\n<script src="supabase-config.js"></script>\\n<script>'
+sdk_tags = end_marker + '\n<script src="supabase-config.js"></script>\n<script>'
 sdk_loader = """<script src="supabase-config.js"></script>
 <script>
 window.CORAM_SUPABASE_SDK_READY = new Promise((resolve, reject) => {
