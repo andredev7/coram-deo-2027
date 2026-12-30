@@ -159,9 +159,9 @@ new_start_app = """async function startApp(){
   }catch(sdkError){
    throw new Error('Não foi possível carregar a biblioteca de autenticação. Verifique sua conexão e atualize a página. '+(sdkError?.message||''));
   }
-  if(!window.supabase?.createClient)throw new Error('A biblioteca foi carregada, mas não disponibilizou createClient.');
+  if(!window.coramSupabaseSDK?.createClient)throw new Error('A biblioteca foi carregada, mas não disponibilizou createClient.');
 
-  supabase=window.supabase.createClient(config.url,config.anonKey,{
+  supabase=window.coramSupabaseSDK.createClient(config.url,config.anonKey,{
    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
   });
 
