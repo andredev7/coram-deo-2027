@@ -541,15 +541,15 @@ function showAccountProtectionPrompt(){
  window.setTimeout(()=>{if(card.isConnected)close();},14000);
 }
 """
-if (!h.includes("function showAccountProtectionPrompt()")) {
- const anchor="async function loadAccount(user,showProtectionPrompt=false){";
- if(!h.includes(anchor))throw new Error("Não encontrei a função final de carregamento de conta.");
- h=h.replace(anchor,prompt_script+"\n"+anchor,1);
-}
-const loadNeedle="hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();";
-if(h.split(loadNeedle).length!==2)throw new Error("Não encontrei o ponto único de carregamento final da interface.");
-h=h.replace(loadNeedle,loadNeedle+"\n  if(showProtectionPrompt&&user?.is_anonymous===true)showAccountProtectionPrompt();",1);
-if(!h.includes("showAccountProtectionPrompt();")||!h.includes("loadAccount(data.user,true)"))throw new Error("Validação do lembrete de proteção falhou.");
+if "function showAccountProtectionPrompt()" not in h:
+ anchor = "async function loadAccount(user,showProtectionPrompt=false){"
+ if anchor not in h: raise SystemExit("Não encontrei a função final de carregamento de conta.")
+ h = h.replace(anchor, prompt_script + "\n" + anchor, 1)
+load_needle = "hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();"
+if h.count(load_needle) != 1: raise SystemExit("Não encontrei o ponto único de carregamento final da interface.")
+h = h.replace(load_needle, load_needle + "\n  if(showProtectionPrompt&&user?.is_anonymous===true)showAccountProtectionPrompt();", 1)
+if "showAccountProtectionPrompt();" not in h or "loadAccount(data.user,true)" not in h:
+ raise SystemExit("Validação do lembrete de proteção falhou.")
 
 # Build-time checks: the final app must expose both conversion and recovery paths.
 for token in ["member_login","member_link","member_finish","updateUser({email,data:metadata}","signInWithPassword({email,password})","resetPasswordForEmail(email"]:
