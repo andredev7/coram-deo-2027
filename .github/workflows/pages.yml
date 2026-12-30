@@ -37,7 +37,7 @@ jobs:
           mkdir -p /tmp/supabase-js
           tar -xzf /tmp/supabase-js.tgz -C /tmp/supabase-js --strip-components=1
           test -s /tmp/supabase-js/dist/umd/supabase.js
-          cp /tmp/supabase-js/dist/umd/supabase.js site/assets/supabase.js
+          sed 's/^var supabase=/var coramSupabaseSDK=/' /tmp/supabase-js/dist/umd/supabase.js > site/assets/supabase.js
 
           cat \
             .build/index-01.b64 .build/index-01b.b64 \
@@ -70,6 +70,9 @@ jobs:
           test -s site/assets/coram-deo-logo.webp
           test -s site/assets/supabase.js
           grep -q "createClient" site/assets/supabase.js
+          grep -q "^var coramSupabaseSDK=" site/assets/supabase.js
+          ! grep -q "^var supabase=" site/assets/supabase.js
+          grep -q "window.coramSupabaseSDK.createClient" site/index.html
           ! grep -q "cdn.jsdelivr.net/npm/@supabase/supabase-js@2" site/index.html
           ! grep -q "unpkg.com/@supabase/supabase-js@2" site/index.html
           test -s site/assets/icon-192.png
