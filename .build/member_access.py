@@ -333,7 +333,7 @@ final_mode = r"""function setAuthMode(mode='member'){
  $('authForgot').style.display=(memberLogin||admin)?'block':'none';
  $('authPassword').autocomplete=adminSignup||memberFinish||adminFinish?'new-password':'current-password';
  $('authPassword').placeholder=adminSignup||memberFinish||adminFinish?'Crie uma senha com pelo menos 8 caracteres':'Sua senha';
- if(showEmail&&mode!=='memberLogin')$('authEmail').value=mode==='member_link'?'':$('authEmail').value;
+ if(showEmail&&mode!=='member_login')$('authEmail').value=mode==='member_link'?'':$('authEmail').value;
  if(!showEmail)$('authEmail').readOnly=false;
 }"""
 h, n = re.subn(r'function setAuthMode\(.*?\n\}', lambda _: final_mode, h, count=1, flags=re.S)
@@ -479,7 +479,7 @@ h = h.replace(
 # After email confirmation, refresh the JWT so Supabase stops treating the account as anonymous.
 h = h.replace(
  "if(event==='PASSWORD_RECOVERY'){",
- "if((event==='SIGNED_IN'||event==='USER_UPDATED')&&session?.user?.user_metadata?.coram_member_password_pending===true){\n    window.setTimeout(async()=>{try{const refreshed=await supabase.auth.refreshSession();if(refreshed?.data?.session?.user)await loadAccount(refreshed.data.session.user);}catch(error){console.warn('Não foi possível atualizar a sessão após a confirmação do e-mail:',error);}},0);\n   }\n   if(event==='PASSWORD_RECOVERY'){"
+ "if((event==='SIGNED_IN'||event==='USER_UPDATED')&&session?.user?.user_metadata?.coram_member_password_pending===true&&session?.user?.email_confirmed_at){\n    window.setTimeout(async()=>{try{const refreshed=await supabase.auth.refreshSession();if(refreshed?.data?.session?.user)await loadAccount(refreshed.data.session.user);}catch(error){console.warn('Não foi possível atualizar a sessão após a confirmação do e-mail:',error);}},0);\n   }\n   if(event==='PASSWORD_RECOVERY'){"
 )
 # Explain that email linking is optional and protects the existing anonymous profile.
 h = h.replace(
