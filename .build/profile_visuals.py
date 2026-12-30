@@ -385,3 +385,340 @@ async function toggle(d,sourceButton=null){
 """
 h = h[:start] + new_toggle + h[end:]
 p.write_text(h, encoding='utf-8')
+
+
+
+# Coram Deo accessibility panel: scalable text, screen-reader support and full Bible speech.
+h = p.read_text(encoding="utf-8")
+
+accessibility_css = """
+.accessibility-toggle{position:fixed;right:22px;bottom:22px;z-index:31;border:2px solid #fff;background:#76232d;color:#fff;border-radius:999px;padding:12px 17px;min-height:48px;box-shadow:0 7px 24px #321d1b35;font:800 13px/1.2 system-ui,sans-serif;cursor:pointer}
+.accessibility-toggle:focus-visible,.accessibility-panel button:focus-visible,.accessibility-panel select:focus-visible{outline:3px solid #d5a64b;outline-offset:3px}
+.accessibility-panel{position:fixed;right:22px;bottom:82px;z-index:32;width:min(390px,calc(100vw - 28px));max-height:min(72vh,680px);overflow:auto;padding:19px;background:#fffdfa;border:2px solid #d8c4b7;border-radius:18px;box-shadow:0 18px 55px #26141235;color:#2b2020}
+.accessibility-panel[hidden]{display:none!important}
+.a11y-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.a11y-head h2{font:700 20px/1.2 system-ui,sans-serif;margin:0;color:#76232d}
+.a11y-close{border:1px solid #d8c8bf;background:#fff;border-radius:9px;min-width:44px;min-height:44px;font-size:20px;cursor:pointer;color:#54242a}
+.a11y-group{border:0;padding:0;margin:14px 0}
+.a11y-group legend{font-weight:800;color:#553d39;margin-bottom:8px}
+.a11y-font-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.accessibility-panel button:not(.a11y-close){border:1px solid #c9aaa5;background:#fff;color:#76232d;border-radius:10px;padding:10px 9px;min-height:46px;font:750 12px/1.3 system-ui,sans-serif;cursor:pointer}
+.accessibility-panel button[aria-pressed="true"]{background:#76232d;color:#fff;border-color:#76232d}
+.a11y-audio-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.accessibility-panel .a11y-primary{background:#76232d!important;color:#fff!important;border-color:#76232d!important}
+.accessibility-panel .a11y-stop{grid-column:1/-1;border-color:#806d69!important;color:#493c39!important}
+.a11y-rate{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px}
+.a11y-rate select{min-height:44px;border:1px solid #c9aaa5;border-radius:9px;background:#fff;padding:8px;color:#2b2020}
+.a11y-status{min-height:24px;margin:10px 0 0;padding:9px 10px;border-radius:9px;background:#f5eee9;color:#4e3936;font-size:12px;line-height:1.5}
+.a11y-help{margin:11px 0 0;color:#5d514e;font-size:12px;line-height:1.55}
+.a11y-contrast-row{display:flex;align-items:center;gap:9px;min-height:44px}
+.a11y-contrast-row input{width:20px;height:20px;accent-color:#76232d}
+html[data-coram-a11y-scale] [data-coram-a11y-font-target]{font-size:max(11px,calc(var(--coram-a11y-base-size)*var(--coram-a11y-scale)))!important}
+html[data-coram-a11y-scale] #todaycards{grid-template-columns:1fr!important}
+html[data-coram-a11y-scale] .plan-header{display:none!important}
+html[data-coram-a11y-scale] .dayrow{grid-template-columns:42px minmax(0,1fr)!important;gap:9px!important}
+html[data-coram-a11y-scale] .dayrow .daynum{grid-column:1;grid-row:span 2;min-height:100%;height:auto}
+html[data-coram-a11y-scale] .dayrow .reading-cell{grid-column:2;min-height:68px;padding:12px!important}
+html[data-coram-a11y-scale] .datebar{flex-wrap:wrap;gap:9px}
+html[data-coram-a11y-scale] .datebar select{max-width:100%;min-height:44px}
+html[data-coram-a11y-scale] .nav button,html[data-coram-a11y-scale] .check,html[data-coram-a11y-scale] .peek-btn{min-height:44px}
+html[data-coram-high-contrast]{--wine:#5b101b;--wine2:#681522;--cream:#fff;--paper:#fff;--ink:#100d0d;--muted:#3e3331;--line:#8b7771}
+html[data-coram-high-contrast] .muted,html[data-coram-high-contrast] .note,html[data-coram-high-contrast] .a11y-help{color:#302725!important}
+html[data-coram-high-contrast] .card,html[data-coram-high-contrast] .reading-cell,html[data-coram-high-contrast] .progress{border-color:#76615b!important}
+@media(max-width:700px){
+ .accessibility-toggle{right:12px;bottom:calc(84px + env(safe-area-inset-bottom));padding:11px 14px}
+ .accessibility-panel{right:8px;bottom:calc(142px + env(safe-area-inset-bottom));max-height:65vh;width:min(390px,calc(100vw - 16px));padding:16px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+"""
+if "accessibility-toggle{" not in h:
+    h = h.replace("</style>", accessibility_css + "\n</style>", 1)
+
+accessibility_html = """
+<button class="accessibility-toggle" id="accessibilityToggle" type="button" aria-controls="accessibilityPanel" aria-expanded="false">Acessibilidade</button>
+<aside class="accessibility-panel" id="accessibilityPanel" aria-label="Configurações de acessibilidade" hidden>
+ <div class="a11y-head"><h2>Acessibilidade</h2><button class="a11y-close" id="accessibilityClose" type="button" aria-label="Fechar configurações de acessibilidade">×</button></div>
+ <fieldset class="a11y-group"><legend>Tamanho do texto</legend>
+  <div class="a11y-font-options" role="group" aria-label="Escolha o tamanho do texto">
+   <button type="button" data-a11y-scale="1" aria-pressed="true">Padrão</button>
+   <button type="button" data-a11y-scale="1.18" aria-pressed="false">Maior</button>
+   <button type="button" data-a11y-scale="1.35" aria-pressed="false">Muito maior</button>
+  </div>
+ </fieldset>
+ <label class="a11y-contrast-row"><input type="checkbox" id="accessibilityContrast"> Alto contraste</label>
+ <fieldset class="a11y-group"><legend>Ouvir a Bíblia</legend>
+  <div class="a11y-audio-actions">
+   <button class="a11y-primary" id="accessibilitySpeakNt" type="button">Ouvir Novo Testamento</button>
+   <button class="a11y-primary" id="accessibilitySpeakOt" type="button">Ouvir Antigo Testamento</button>
+   <button class="a11y-stop" id="accessibilityStop" type="button" disabled>Parar áudio</button>
+  </div>
+  <label class="a11y-rate" for="accessibilityRate"><span>Velocidade da voz</span><select id="accessibilityRate"><option value="0.8">Mais devagar</option><option value="0.95" selected>Normal</option><option value="1.1">Mais rápido</option></select></label>
+  <p class="a11y-status" id="accessibilityStatus" role="status" aria-live="polite" aria-atomic="true">Escolha uma leitura para ouvir o texto completo do dia.</p>
+ </fieldset>
+ <p class="a11y-help"><strong>Para quem usa leitor de tela:</strong> os controles foram preparados para navegação por teclado, TalkBack (Android) e VoiceOver (iPhone). O áudio usa a tradução Almeida Corrigida Fiel (ACF) e precisa de internet.</p>
+</aside>
+"""
+if 'id="accessibilityToggle"' not in h:
+    insert_at = h.find('<section id="home"')
+    if insert_at < 0:
+        raise SystemExit("Não encontrei a tela inicial para inserir os controles de acessibilidade.")
+    h = h[:insert_at] + accessibility_html + "\n" + h[insert_at:]
+
+accessibility_script = r"""
+<script>
+(()=>{
+ const root=document.documentElement;
+ const toggle=document.getElementById('accessibilityToggle');
+ const panel=document.getElementById('accessibilityPanel');
+ const close=document.getElementById('accessibilityClose');
+ const status=document.getElementById('accessibilityStatus');
+ const stopButton=document.getElementById('accessibilityStop');
+ const speakNt=document.getElementById('accessibilitySpeakNt');
+ const speakOt=document.getElementById('accessibilitySpeakOt');
+ if(!toggle||!panel)return;
+
+ const setStatus=(message)=>{if(status)status.textContent=message;};
+ const fontTargets=(node)=>{
+  const elements=[];
+  if(node&&node.nodeType===1)elements.push(node);
+  if(node&&node.querySelectorAll)elements.push(...node.querySelectorAll('*'));
+  return elements;
+ };
+ const isTextTarget=(el)=>{
+  if(!el||!el.tagName||['SCRIPT','STYLE','SVG','PATH','META','LINK'].includes(el.tagName))return false;
+  if(['INPUT','SELECT','TEXTAREA'].includes(el.tagName))return true;
+  return Array.from(el.childNodes||[]).some(n=>n.nodeType===3&&n.textContent.trim().length>0);
+ };
+ const captureFontBases=(nodes)=>{
+  const targets=new Set();
+  nodes.forEach(node=>fontTargets(node).forEach(el=>{if(isTextTarget(el)&&!el.hasAttribute('data-coram-a11y-font-target'))targets.add(el);}));
+  const measured=[...targets].map(el=>({el,size:window.getComputedStyle(el).fontSize}));
+  measured.forEach(({el,size})=>{
+   el.style.setProperty('--coram-a11y-base-size',size);
+   el.setAttribute('data-coram-a11y-font-target','');
+  });
+ };
+ captureFontBases([document.body]);
+ let chosenScale='1';
+ try{
+  const saved=localStorage.getItem('coram-deo-a11y-scale');
+  if(['1','1.18','1.35'].includes(saved))chosenScale=saved;
+ }catch(e){}
+ const applyScale=(scale,announce=true)=>{
+  chosenScale=scale;
+  if(scale==='1'){
+   root.removeAttribute('data-coram-a11y-scale');
+   root.style.removeProperty('--coram-a11y-scale');
+  }else{
+   root.style.setProperty('--coram-a11y-scale',scale);
+   root.setAttribute('data-coram-a11y-scale','');
+  }
+  panel.querySelectorAll('[data-a11y-scale]').forEach(button=>{
+   button.setAttribute('aria-pressed',String(button.dataset.a11yScale===scale));
+  });
+  try{localStorage.setItem('coram-deo-a11y-scale',scale);}catch(e){}
+  if(announce)setStatus(scale==='1'?'Tamanho padrão ativado.':scale==='1.18'?'Texto maior ativado.':'Texto muito maior ativado.');
+ };
+ applyScale(chosenScale,false);
+
+ const observer=new MutationObserver(records=>{
+  const added=[];
+  records.forEach(record=>{
+   record.addedNodes.forEach(node=>{
+    const candidate=node.nodeType===1?node:node.parentElement;
+    if(candidate)added.push(candidate);
+   });
+  });
+  if(!added.length)return;
+  const active=root.hasAttribute('data-coram-a11y-scale');
+  if(active)root.removeAttribute('data-coram-a11y-scale');
+  captureFontBases(added);
+  if(active)root.setAttribute('data-coram-a11y-scale','');
+ });
+ observer.observe(document.body,{childList:true,subtree:true});
+
+ const openPanel=()=>{
+  panel.hidden=false;toggle.setAttribute('aria-expanded','true');
+  const first=panel.querySelector('[data-a11y-scale]');
+  if(first)first.focus();
+ };
+ const closePanel=()=>{
+  panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus();
+ };
+ toggle.addEventListener('click',()=>panel.hidden?openPanel():closePanel());
+ close.addEventListener('click',closePanel);
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!panel.hidden)closePanel();
+ });
+ panel.querySelectorAll('[data-a11y-scale]').forEach(button=>{
+  button.addEventListener('click',()=>applyScale(button.dataset.a11yScale));
+ });
+
+ const contrast=document.getElementById('accessibilityContrast');
+ try{
+  const savedContrast=localStorage.getItem('coram-deo-a11y-contrast')==='true';
+  if(savedContrast){root.setAttribute('data-coram-high-contrast','');if(contrast)contrast.checked=true;}
+ }catch(e){}
+ if(contrast)contrast.addEventListener('change',()=>{
+  if(contrast.checked)root.setAttribute('data-coram-high-contrast','');
+  else root.removeAttribute('data-coram-high-contrast');
+  try{localStorage.setItem('coram-deo-a11y-contrast',String(contrast.checked));}catch(e){}
+  setStatus(contrast.checked?'Alto contraste ativado.':'Alto contraste desativado.');
+ });
+
+ const parseA11yRange=(reference)=>{
+  const match=reference.match(/^(.+?)\s+(\d+)(?::(\d+)-(\d+))?(?:-(\d+))?$/);
+  if(match){
+   return {
+    book:match[1],
+    startChapter:Number(match[2]),
+    endChapter:Number(match[5]||match[2]),
+    startVerse:Number(match[3]||1),
+    endVerse:match[4]?Number(match[4]):null
+   };
+  }
+  if(window.ONE_CHAPTER_BOOKS?.has(reference)){
+   return {book:reference,startChapter:1,endChapter:1,startVerse:1,endVerse:null};
+  }
+  return null;
+ };
+ const bookCache=new Map();
+ const fetchBook=(book)=>{
+  if(bookCache.has(book))return bookCache.get(book);
+  const id=window.BIBLE_API_BOOK?.[book];
+  if(!id)return Promise.reject(new Error('Não encontrei o livro bíblico '+book+'.'));
+  const url='https://raw.githubusercontent.com/maatheusgois/bible/main/versions/pt-br/acf/'+id+'/'+id+'.json';
+  const promise=fetch(url).then(response=>{
+   if(!response.ok)throw new Error('Não foi possível carregar '+book+'.');
+   return response.json();
+  }).then(data=>{
+   if(!Array.isArray(data.chapters))throw new Error('O texto de '+book+' está indisponível.');
+   return data;
+  }).catch(error=>{bookCache.delete(book);throw error;});
+  bookCache.set(book,promise);
+  return promise;
+ };
+ const buildSpeechChunks=async(reference)=>{
+  const range=parseA11yRange(reference);
+  if(!range)throw new Error('Não consegui interpretar a referência '+reference+'.');
+  const book=await fetchBook(range.book);
+  if(range.startChapter<1||range.endChapter>book.chapters.length||range.endChapter<range.startChapter)throw new Error('A referência '+reference+' está fora do intervalo disponível.');
+  const chunks=[];
+  let current='';
+  for(let chapter=range.startChapter;chapter<=range.endChapter;chapter++){
+   const verses=book.chapters[chapter-1];
+   if(!Array.isArray(verses))throw new Error('O capítulo '+chapter+' de '+range.book+' não está disponível.');
+   const first=chapter===range.startChapter?range.startVerse:1;
+   const last=chapter===range.endChapter&&range.endVerse!==null?Math.min(range.endVerse,verses.length):verses.length;
+   if(first<1||first>verses.length||last<first)throw new Error('Os versículos de '+reference+' não estão disponíveis.');
+   for(let verse=first;verse<=last;verse++){
+    const text=verses[verse-1];
+    if(typeof text!=='string'||!text.trim())continue;
+    const line='Capítulo '+chapter+', versículo '+verse+'. '+text.trim();
+    if(current.length+line.length>1900&&current){chunks.push(current);current='';}
+    current+=(current?' ':'')+line;
+   }
+  }
+  if(current)chunks.push(current);
+  if(!chunks.length)throw new Error('Não encontrei o texto da leitura '+reference+'.');
+  return chunks;
+ };
+
+ let speechToken=0;
+ let speechRate=0.95;
+ const rateSelect=document.getElementById('accessibilityRate');
+ if(rateSelect)rateSelect.addEventListener('change',()=>{speechRate=Number(rateSelect.value)||0.95;setStatus('Velocidade da voz atualizada.');});
+ const speechVoices=()=>window.speechSynthesis?.getVoices?.()||[];
+ const configureUtterance=(utterance)=>{
+  utterance.lang='pt-BR';utterance.rate=speechRate;utterance.pitch=1;
+  const voices=speechVoices();
+  const voice=voices.find(item=>/^pt-BR$/i.test(item.lang))||voices.find(item=>/^pt([_-]|$)/i.test(item.lang));
+  if(voice)utterance.voice=voice;
+ };
+ const playChunks=(chunks,label,token,index=0)=>{
+  if(token!==speechToken)return;
+  if(index>=chunks.length){
+   if(stopButton)stopButton.disabled=true;
+   setStatus('Leitura concluída: '+label+'.');
+   return;
+  }
+  const utterance=new SpeechSynthesisUtterance(chunks[index]);
+  configureUtterance(utterance);
+  utterance.onend=()=>playChunks(chunks,label,token,index+1);
+  utterance.onerror=(event)=>{
+   if(token!==speechToken)return;
+   if(stopButton)stopButton.disabled=true;
+   setStatus('O áudio foi interrompido. Tente iniciar a leitura novamente. '+(event.error||''));
+  };
+  window.speechSynthesis.speak(utterance);
+ };
+ const startReading=async(kind)=>{
+  if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){
+   setStatus('Este navegador não oferece leitura em voz alta. Ative o TalkBack ou VoiceOver no aparelho e abra uma das referências bíblicas.');
+   return;
+  }
+  const day=typeof get==='function'?get(selected):null;
+  const reading=day?(kind==='nt'?day.nt:day.ot):null;
+  if(!reading){setStatus('Selecione um dia do plano antes de iniciar o áudio.');return;}
+  const token=++speechToken;
+  window.speechSynthesis.cancel();
+  if(stopButton)stopButton.disabled=false;
+  setStatus('Carregando o texto completo de '+reading+'.');
+  const loadingCue=new SpeechSynthesisUtterance('Preparando a leitura.');
+  configureUtterance(loadingCue);
+  const chunksPromise=buildSpeechChunks(reading);
+  loadingCue.onend=()=>{
+   chunksPromise.then(chunks=>{
+    if(token!==speechToken)return;
+    setStatus('Lendo '+reading+'. Você pode usar o botão Parar áudio a qualquer momento.');
+    playChunks(chunks,reading,token);
+   }).catch(error=>{
+    if(token!==speechToken)return;
+    if(stopButton)stopButton.disabled=true;
+    console.error('Falha ao carregar leitura para áudio:',error);
+    setStatus((error?.message||'Não foi possível carregar o texto.')+' Verifique a conexão e tente novamente.');
+   });
+  };
+  loadingCue.onerror=()=>{
+   if(token!==speechToken)return;
+   chunksPromise.then(chunks=>{if(token===speechToken)playChunks(chunks,reading,token);}).catch(error=>{
+    if(token!==speechToken)return;
+    if(stopButton)stopButton.disabled=true;
+    setStatus(error?.message||'Não foi possível iniciar o áudio.');
+   });
+  };
+  window.speechSynthesis.speak(loadingCue);
+  chunksPromise.catch(()=>{});
+ };
+ if(speakNt)speakNt.addEventListener('click',()=>startReading('nt'));
+ if(speakOt)speakOt.addEventListener('click',()=>startReading('ot'));
+ const stopAudio=()=>{
+  speechToken++;
+  if('speechSynthesis' in window)window.speechSynthesis.cancel();
+  if(stopButton)stopButton.disabled=true;
+  setStatus('Leitura interrompida.');
+ };
+ if(stopButton)stopButton.addEventListener('click',stopAudio);
+})();
+</script>
+"""
+if 'id="accessibilitySpeakNt"' not in h:
+    h = h.replace("</body>", accessibility_script + "\n</body>", 1)
+
+required = [
+ 'id="accessibilityToggle"',
+ 'id="accessibilitySpeakNt"',
+ 'id="accessibilitySpeakOt"',
+ 'data-coram-a11y-scale',
+ 'function',
+ 'TalkBack',
+ 'SpeechSynthesisUtterance',
+ 'BIBLE_API_BOOK',
+ 'Almeida Corrigida Fiel'
+]
+for token in required:
+    if token not in h:
+        raise SystemExit('Validação da acessibilidade falhou: '+token)
+
+p.write_text(h, encoding="utf-8")
+print("Acessibilidade adicionada: fonte ampliável, contraste, leitor de tela e áudio bíblico completo.")
