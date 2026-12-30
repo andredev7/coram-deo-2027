@@ -13,6 +13,14 @@ new = """<div class="profile-edit-row">
     <div class="profile-avatar-actions">
       <label class="avatar-upload-button" for="avatarInput">Escolher foto</label>
       <input id="avatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <label class="avatar-crop-label" for="avatarCropPosition">Enquadramento</label>
+      <select id="avatarCropPosition" class="avatar-crop-select" aria-label="Posição do enquadramento da foto">
+        <option value="center">Centralizado</option>
+        <option value="top">Priorizar parte superior</option>
+        <option value="bottom">Priorizar parte inferior</option>
+        <option value="left">Priorizar lado esquerdo</option>
+        <option value="right">Priorizar lado direito</option>
+      </select>
       <button id="removeAvatarBtn" class="avatar-remove-button" type="button" style="display:none">Remover</button>
     </div>
   </div>
@@ -33,6 +41,8 @@ css = """
 .avatar-upload-button,.avatar-remove-button{display:inline-flex;align-items:center;justify-content:center;border-radius:9px;padding:9px 12px;font-size:10px;font-weight:850;cursor:pointer}
 .avatar-upload-button{background:var(--wine);color:white}
 .avatar-remove-button{border:1px solid #eadfdb;background:#fff;color:#876f6c}
+.avatar-crop-label{font-size:10px;color:#806d68;font-weight:700;margin-left:2px}
+.avatar-crop-select{max-width:100%;border:1px solid #e5d8d2;border-radius:8px;padding:8px;background:#fffdfa;color:#503b37;font-size:10px}
 .avatar-message{display:none;margin:-5px 0 12px;padding:9px 11px;border-radius:9px;font-size:10px;line-height:1.45}
 .avatar-message.show{display:block}.avatar-message.error{background:#fff0ef;color:#9a302d}.avatar-message.success{background:#edf5ee;color:#315d3b}
 .member-avatar{overflow:hidden}
@@ -98,7 +108,7 @@ h = h.replace("function renderStats(){", "function renderStats(){\n renderProfil
 avatar_functions = """function showAvatarMessage(message,type='success'){
  const box=$('avatarMessage');if(!box)return;box.textContent=message;box.className='avatar-message show '+type;
 }
-async function makeAvatarBlob(file){
+async function makeAvatarBlob(file,position='center'){
  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Use uma imagem JPG, PNG ou WEBP.');
  if(file.size>8*1024*1024)throw new Error('A imagem original deve ter no máximo 8 MB.');
  let bitmap;
@@ -107,7 +117,12 @@ async function makeAvatarBlob(file){
   const url=URL.createObjectURL(file);const image=new Image();image.src=url;
   try{await image.decode();bitmap=image;}finally{URL.revokeObjectURL(url);}
  }
- const side=Math.min(bitmap.width,bitmap.height),sx=(bitmap.width-side)/2,sy=(bitmap.height-side)/2;
+ const side=Math.min(bitmap.width,bitmap.height);
+ let sx=(bitmap.width-side)/2,sy=(bitmap.height-side)/2;
+ if(position==='top')sy=0;
+ if(position==='bottom')sy=bitmap.height-side;
+ if(position==='left')sx=0;
+ if(position==='right')sx=bitmap.width-side;
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Não foi possível preparar a imagem neste aparelho.');
  ctx.drawImage(bitmap,sx,sy,side,side,0,0,512,512);
@@ -118,7 +133,8 @@ async function makeAvatarBlob(file){
 }
 async function uploadProfileAvatar(file){
  if(!currentUser||!supabase)throw new Error('Entre no aplicativo antes de escolher uma foto.');
- const blob=await makeAvatarBlob(file),path=currentUser.id+'/avatar.webp';
+ const position=$('avatarCropPosition')?.value||'center';
+ const blob=await makeAvatarBlob(file,position),path=currentUser.id+'/avatar.webp';
  const {error:uploadError}=await supabase.storage.from('coram-avatars').upload(path,blob,{upsert:true,contentType:'image/webp',cacheControl:'3600'});
  if(uploadError)throw uploadError;
  const {data}=supabase.storage.from('coram-avatars').getPublicUrl(path);
