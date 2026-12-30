@@ -104,5 +104,77 @@ for stale in ['id="authEmail"', 'id="authPassword"', 'id="authSwitch"', 'signInW
 if 'signInAnonymously' not in h or 'id="authName"' not in h:
     raise SystemExit("A entrada simples por nome não foi aplicada.")
 
+# Replace startApp completely so it never references removed auth controls.
+new_start_app = """async function startApp(){
+ try{
+  DATA.forEach(x=>{let o=document.createElement('option');o.value=x.date;o.textContent=fmt(x.date);$('datepick').append(o)});
+  $('datepick').value=selected;
+  $('datepick').onchange=e=>{selected=e.target.value;renderHome()};
+  document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+
+  const authForm=$('authForm');
+  if(authForm)authForm.addEventListener('submit',authSubmit);
+
+  const saveButton=$('saveprofile');
+  if(saveButton)saveButton.onclick=async()=>{
+   if(!currentUser)return;
+   const name=$('name').value.trim();
+   if(name.length<2){alert('Informe um nome com pelo menos 2 caracteres.');return;}
+   const {data,error}=await supabase.from('profiles').update({full_name:name}).eq('id',currentUser.id).select('id,full_name,created_at').single();
+   if(error){alert('Não foi possível salvar seu perfil: '+error.message);return;}
+   currentProfile=data;renderStats();await renderCommunity();
+   saveButton.textContent='Perfil salvo ✓';setTimeout(()=>saveButton.textContent='Salvar meu perfil',1800);
+  };
+
+  const logoutButton=$('logoutBtn');
+  if(logoutButton)logoutButton.onclick=async()=>{
+   if(!confirm('Ao sair, este perfil anônimo não poderá ser recuperado. Deseja continuar?'))return;
+   const {error}=await supabase.auth.signOut();
+   if(error)alert('Não foi possível sair: '+error.message);
+  };
+
+  const config=window.CORAM_SUPABASE_CONFIG||{};
+  if(!config.url||!config.anonKey){
+   showAuthGate('O serviço de acesso ainda não está configurado. Tente novamente mais tarde.','error');return;
+  }
+  if(!window.supabase?.createClient){
+   showAuthGate('O serviço de autenticação não carregou. Confira sua conexão e atualize a página.','error');return;
+  }
+
+  supabase=window.supabase.createClient(config.url,config.anonKey,{
+   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
+  });
+
+  supabase.auth.onAuthStateChange((event)=>{
+   if(event==='SIGNED_OUT'){
+    currentUser=null;currentProfile=null;done=[];earnedBadgeCodes=[];
+    setAuthMode();showAuthGate();
+   }
+  });
+
+  const {data,error}=await supabase.auth.getSession();
+  if(error)throw error;
+  if(data?.session?.user){
+   $('authName').value=data.session.user.user_metadata?.full_name||'';
+   await loadAccount(data.session.user);
+  }else{
+   setAuthMode();showAuthGate();
+  }
+ }catch(err){
+  console.error('Falha ao inicializar Plano Bíblico Coram Deo:',err);
+  showAuthGate('Não foi possível iniciar o acesso. Atualize a página e tente novamente. Detalhe: '+(err?.message||'erro desconhecido'),'error');
+ }
+}
+startApp();
+"""
+h, replaced = re.subn(r"async function startApp\(\)\s*\{.*?\n\}\s*\nstartApp\(\);",
+                      lambda _: new_start_app, h, count=1, flags=re.S)
+if replaced != 1:
+    raise SystemExit("Não encontrei o bloco startApp para corrigir.")
+if "$('authSwitch')" in h:
+    raise SystemExit("Ainda existe referência ao botão de cadastro removido.")
+if "$('authNameWrap')" in h:
+    raise SystemExit("Ainda existe referência ao container de nome antigo.")
+
 p.write_text(h, encoding="utf-8")
 print("Tela de entrada simplificada para nome e botão Entrar.")
