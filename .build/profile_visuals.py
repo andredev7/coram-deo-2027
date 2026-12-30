@@ -93,7 +93,7 @@ profile_renderer = """function renderProfileAvatar(){
 }
 """
 h = h.replace("function renderStats(){", profile_renderer + "function renderStats(){", 1)
-h = h.replace("function renderStats(){", "function renderStats(){\\n renderProfileAvatar();", 1)
+h = h.replace("function renderStats(){", "function renderStats(){\n renderProfileAvatar();", 1)
 
 avatar_functions = """function showAvatarMessage(message,type='success'){
  const box=$('avatarMessage');if(!box)return;box.textContent=message;box.className='avatar-message show '+type;
