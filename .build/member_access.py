@@ -1,0 +1,292 @@
+from pathlib import Path
+import re, sys
+
+p = Path(sys.argv[1])
+h = p.read_text(encoding="utf-8")
+
+start = h.find('<div class="auth-gate" id="authGate"')
+end = h.find('<script src="supabase-config.js"></script>', start)
+if start < 0 or end < 0:
+    raise SystemExit("Não encontrei o bloco de autenticação.")
+
+auth = """<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-panel">
+    <div class="auth-brand"><img src="assets/coram-deo-logo.webp" alt=""><span>CORAM DEO CHURCH<br>PLANO DE LEITURA · 2027</span></div>
+    <h2 id="authTitle">Vamos caminhar juntos?</h2>
+    <p id="authSubtitle">Digite seu nome para entrar no plano bíblico e aparecer na comunidade.</p>
+    <form id="authForm">
+      <div id="authNameWrap"><label for="authName">Seu nome</label><input id="authName" type="text" autocomplete="name" maxlength="70" required placeholder="Como podemos chamar você?"></div>
+      <div id="authEmailWrap" style="display:none"><label for="authEmail">E-mail administrativo</label><input id="authEmail" type="email" autocomplete="username" maxlength="254" placeholder="E-mail do administrador"></div>
+      <div id="authPasswordWrap" style="display:none"><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Sua senha"></div>
+      <button class="auth-action" id="authSubmit" type="submit">Entrar no plano</button>
+    </form>
+    <button class="auth-switch" id="authSwitch" type="button">Acesso administrativo</button>
+    <button class="auth-forgot" id="authFirstAdmin" type="button" style="display:none">Primeiro acesso ADM? Criar acesso</button>
+    <button class="auth-forgot" id="authForgot" type="button" style="display:none">Esqueci minha senha</button>
+    <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+    <div class="install-note">Os nomes são exclusivos: se alguém já estiver usando um nome, será necessário escolher outro. Seu perfil e seu progresso ficam salvos neste navegador.</div>
+  </div>
+</div>
+
+"""
+h = h[:start] + auth + h[end:]
+
+profile_anchor = '<p class="account-note" id="accountEmail"></p>'
+profile_controls = profile_anchor + """
+<button class="profile-save" id="adminConnectBtn" type="button" style="display:none">Vincular este perfil ao acesso ADM</button>
+<button class="profile-save" id="logoutBtn" type="button" style="display:none;margin-top:8px">Sair da conta ADM</button>"""
+if profile_anchor not in h:
+    raise SystemExit("Não encontrei o local dos controles do perfil.")
+h = h.replace(profile_anchor, profile_controls, 1)
+
+admin_intro = '<div class="admin-intro"><h3>Gestão da comunidade</h3><p>Convide pessoas por e-mail, ajuste nomes e remova contas quando necessário. As alterações são protegidas no banco de dados.</p></div>'
+h = h.replace(admin_intro, '<div class="admin-intro"><h3>Gestão da comunidade</h3><p>Os participantes entram usando somente o nome. Aqui você pode conferir a lista, corrigir nomes e remover acessos. Cada nome é exclusivo.</p></div>', 1)
+invite_start = h.find('<div class="admin-invite-card">')
+members_head = h.find('<div class="admin-members-head">', invite_start)
+if invite_start >= 0 and members_head > invite_start:
+    h = h[:invite_start] + '<div class="admin-note">Não é necessário enviar convites. Cada pessoa entra pelo aplicativo usando um nome ainda não cadastrado.</div>\n  ' + h[members_head:]
+
+css = """
+.auth-switch,.auth-forgot{display:block;width:100%;margin:6px 0 0;border:0;background:transparent;color:#782532;font-size:11px;font-weight:800;padding:8px;cursor:pointer}
+.auth-switch:hover,.auth-forgot:hover{text-decoration:underline}
+.admin-note{padding:14px 16px;margin:16px 0 20px;border-radius:12px;background:#f8f3ed;color:#766865;font-size:11px;line-height:1.5}
+"""
+if '</style>' not in h:
+    raise SystemExit("Não encontrei o fechamento do CSS.")
+h = h.replace('</style>', css + '\n</style>', 1)
+
+new_mode = """function setAuthMode(mode='member'){
+ authMode=mode;hideAuthMessage();
+ const member=mode==='member',admin=mode==='admin',signup=mode==='admin_signup',link=mode==='admin_link',finish=mode==='admin_finish';
+ const showName=member,showEmail=admin||signup||link,showPassword=admin||signup||finish;
+ $('authTitle').textContent=member?'Vamos caminhar juntos?':link?'Ativar acesso administrativo.':finish?'Defina sua senha.':signup?'Primeiro acesso administrativo.':'Acesso administrativo.';
+ $('authSubtitle').textContent=member?'Digite seu nome para entrar no plano bíblico e aparecer na comunidade.':link?'Este perfil será vinculado ao e-mail administrativo. Seu histórico será preservado.':finish?'Confirme uma senha para usar seu acesso administrativo em outros aparelhos.':signup?'Crie o acesso inicial usando somente o e-mail autorizado.':'Entre com o e-mail e a senha do administrador.';
+ $('authNameWrap').style.display=showName?'block':'none';$('authName').required=showName;
+ $('authEmailWrap').style.display=showEmail?'block':'none';$('authEmail').required=showEmail;$('authEmail').readOnly=link;
+ $('authPasswordWrap').style.display=showPassword?'block':'none';$('authPassword').required=showPassword;
+ $('authSubmit').textContent=member?'Entrar no plano':link?'Enviar confirmação':finish?'Salvar senha':signup?'Criar acesso ADM':'Entrar como ADM';
+ $('authSwitch').style.display=(member||admin||signup)?'block':'none';
+ $('authSwitch').textContent=member?'Acesso administrativo':signup?'Voltar para login ADM':'Entrar como membro';
+ $('authFirstAdmin').style.display=admin?'block':'none';
+ $('authForgot').style.display=admin?'block':'none';
+ $('authPassword').autocomplete=signup||finish?'new-password':'current-password';
+ $('authPassword').placeholder=signup||finish?'Crie uma senha com pelo menos 8 caracteres':'Sua senha';
+ if(link)$('authEmail').value='andretakeo61@gmail.com';
+ if(member)$('authEmail').value='';
+}"""
+h, n = re.subn(r'function setAuthMode\(.*?\n\}', new_mode, h, count=1, flags=re.S)
+if n != 1:
+    raise SystemExit("Não consegui substituir setAuthMode().")
+
+new_load = """async function loadAccount(user){
+ currentUser=user;
+ const {data:profile,error:profileError}=await supabase.from('profiles').select('id,full_name,created_at,is_admin').eq('id',user.id).maybeSingle();
+ if(profileError){showAuthGate('Não foi possível carregar seu perfil: '+profileError.message,'error');return;}
+ if(!profile){showAuthGate('O perfil não foi criado corretamente. Tente novamente ou fale com o administrador.','error');return;}
+ if(user?.is_anonymous!==true&&profile.is_admin!==true){
+  await supabase.auth.signOut({scope:'local'});
+  currentUser=null;currentProfile=null;
+  setAuthMode('member');showAuthGate('Esse acesso não está autorizado como administrador. Os demais participantes entram somente com nome.','error');return;
+ }
+ if(profile.is_admin===true&&user.user_metadata?.coram_password_pending===true){
+  currentProfile=profile;$('authEmail').value=user.email||'andretakeo61@gmail.com';
+  setAuthMode('admin_finish');showAuthGate('Confirmação recebida. Agora crie sua senha administrativa.','success');return;
+ }
+ currentProfile=profile;
+ const {data:rows,error}=await supabase.from('reading_completions').select('reading_date').eq('user_id',user.id).order('reading_date');
+ if(error){showAuthGate('Não foi possível carregar seu progresso: '+error.message,'error');return;}
+ done=(rows||[]).map(r=>r.reading_date);await refreshOwnBadges();
+ $('name').value=currentProfile.full_name||'';
+ $('accountEmail').textContent=(currentUser.email||'Acesso pelo nome')+(currentProfile.is_admin?' · Administrador':'');
+ const adminNav=$('adminNav');if(adminNav)adminNav.style.display=currentProfile.is_admin?'flex':'none';
+ const adminConnect=$('adminConnectBtn');if(adminConnect)adminConnect.style.display=user.is_anonymous===true?'block':'none';
+ const logout=$('logoutBtn');if(logout)logout.style.display=currentProfile.is_admin?'block':'none';
+ hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();
+ if(currentProfile.is_admin)await renderAdminMembers();
+}
+"""
+h, n = re.subn(r'async function loadAccount\(user\)\s*\{.*?(?=async function authSubmit\()', new_load, h, count=1, flags=re.S)
+if n != 1:
+    raise SystemExit("Não consegui substituir loadAccount().")
+
+new_auth = r"""const CORAM_ADMIN_EMAIL='andretakeo61@gmail.com';
+function normalizeMemberName(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+
+async function authSubmit(e){
+ e.preventDefault();if(busy)return;
+ if(!supabase){showAuthMessage('O serviço de acesso ainda não iniciou. Atualize a página e tente novamente.','error');return;}
+ const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,fullName=$('authName').value.trim();
+ if(authMode==='member'){
+  if(fullName.length<2||fullName.length>70){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
+  if(normalizeMemberName(fullName)==='andre taqueu'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
+ }else{
+  if(email!==CORAM_ADMIN_EMAIL){showAuthMessage('Somente o e-mail administrativo autorizado pode usar esse acesso.','error');return;}
+  if(authMode!=='admin_link'&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
+ }
+ busy=true;$('authSubmit').disabled=true;hideAuthMessage();
+ $('authSubmit').textContent=authMode==='member'?'Entrando…':'Verificando…';
+ try{
+  if(authMode==='member'){
+   const {data,error}=await supabase.auth.signInAnonymously({options:{data:{full_name:fullName}}});
+   if(error)throw error;
+   if(data.user)await loadAccount(data.user);
+  }else if(authMode==='admin'){
+   const {data,error}=await supabase.auth.signInWithPassword({email:CORAM_ADMIN_EMAIL,password});
+   if(error)throw error;
+   if(data.user)await loadAccount(data.user);
+  }else if(authMode==='admin_signup'){
+   const {data,error}=await supabase.auth.signUp({
+    email:CORAM_ADMIN_EMAIL,password,
+    options:{data:{full_name:'André Taqueu',coram_password_pending:false},emailRedirectTo:window.location.origin+window.location.pathname}
+   });
+   if(error)throw error;
+   if(data.session&&data.user)await loadAccount(data.user);
+   else{setAuthMode('admin');showAuthMessage('Enviamos a confirmação para '+CORAM_ADMIN_EMAIL+'. Abra o e-mail e confirme o endereço. Depois volte aqui e entre com a senha que acabou de criar.','success');}
+  }else if(authMode==='admin_link'){
+   if(currentUser?.is_anonymous!==true)throw new Error('Para vincular o acesso ADM, abra esta opção dentro do perfil que deseja manter.');
+   const metadata={...(currentUser.user_metadata||{}),full_name:'André Taqueu',coram_password_pending:true,coram_pending_email:CORAM_ADMIN_EMAIL};
+   const {data,error}=await supabase.auth.updateUser({email:CORAM_ADMIN_EMAIL,data:metadata});
+   if(error)throw error;
+   currentUser=data.user||currentUser;
+   showAuthMessage('Enviamos uma confirmação para '+CORAM_ADMIN_EMAIL+'. Abra o e-mail neste mesmo aparelho e confirme. Seu ID, leituras e medalhas serão preservados. Depois da confirmação, você definirá a senha.','success');
+  }else if(authMode==='admin_finish'){
+   if(!currentUser)throw new Error('A sessão de confirmação não está disponível. Abra novamente o link recebido por e-mail.');
+   const metadata={...(currentUser.user_metadata||{}),coram_password_pending:false,coram_pending_email:''};
+   const {data,error}=await supabase.auth.updateUser({password,data:metadata});
+   if(error)throw error;
+   await loadAccount(data.user||currentUser);
+  }
+ }catch(err){
+  const message=err?.message||'Não foi possível concluir. Tente novamente.';
+  if(authMode==='member'&&/duplicate key|unique constraint|profiles_normalized_name_uidx|database error saving new user/i.test(message)){
+   showAuthMessage('Esse nome já está em uso. Para manter os nomes exclusivos, escolha outro nome ou sobrenome.','error');
+  }else if(authMode==='member'&&/reserved|reservado/i.test(message)){
+   showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');
+  }else if(/invalid login credentials/i.test(message)){
+   showAuthMessage('E-mail ou senha incorretos. Confira os dados e tente novamente.','error');
+  }else if(/email not confirmed/i.test(message)){
+   showAuthMessage('Confirme o e-mail administrativo antes de entrar.','error');
+  }else if(/email_exists|already registered/i.test(message)){
+   showAuthMessage('Esse e-mail já está cadastrado. Volte ao acesso ADM e entre com sua senha.','error');
+  }else showAuthMessage(message,'error');
+ }finally{
+  $('authSubmit').disabled=false;
+  $('authSubmit').textContent=authMode==='member'?'Entrar no plano':authMode==='admin_link'?'Enviar confirmação':authMode==='admin_finish'?'Salvar senha':authMode==='admin_signup'?'Criar acesso ADM':'Entrar como ADM';
+  busy=false;
+ }
+}
+
+async function requestPasswordReset(){
+ const email=$('authEmail').value.trim().toLowerCase();
+ if(email!==CORAM_ADMIN_EMAIL){showAuthMessage('A recuperação está disponível somente para o e-mail administrativo autorizado.','error');return;}
+ const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+ if(error)showAuthMessage(error.message,'error');
+ else showAuthMessage('Enviamos um link de recuperação para o e-mail administrativo.','success');
+}
+
+function showAdminMessage(message,type='success'){$('adminMessage').textContent=message;$('adminMessage').className='admin-message show '+type;}
+async function callAdmin(action,payload={}){
+ const {data,error}=await supabase.functions.invoke('admin-invite-member',{body:{action,...payload}});
+ if(error){let detail=error.message;try{const body=await error.context.json();detail=body.error||detail;}catch{}throw new Error(detail);}
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+async function renderAdminMembers(){
+ if(currentProfile?.is_admin!==true)return;
+ const host=$('adminMemberList');if(!host)return;
+ host.innerHTML='<div class="admin-empty">Carregando membros…</div>';
+ let result;
+ try{result=await callAdmin('list');}catch(error){host.innerHTML='<div class="admin-empty">Não foi possível carregar os membros: '+escapeHTML(error.message)+'</div>';return;}
+ const members=result?.members||[];$('adminMemberCount').textContent=members.length+' '+(members.length===1?'membro':'membros');
+ if(!members.length){host.innerHTML='<div class="admin-empty">Nenhum membro cadastrado ainda.</div>';return;}
+ host.innerHTML=members.map(m=>{
+  const self=m.member_id===currentUser.id,admin=m.is_admin===true,days=Number(m.completed_days||0);
+  const joined=m.created_at?new Date(m.created_at).toLocaleDateString('pt-BR'):'—';
+  const open='<article class="admin-member"><div><strong>'+escapeHTML(m.full_name||'Membro')+'</strong><p>'+(admin?escapeHTML(m.email||'Acesso administrativo'):'Acesso pelo nome')+'</p><small>'+days+' '+(days===1?'dia concluído':'dias concluídos')+' · cadastro em '+joined+(admin?' · Administrador':'')+(self?' · Você':'')+'</small></div><div class="admin-member-actions">';
+  const edit='<button type="button" class="admin-secondary" data-admin-edit="'+m.member_id+'" '+(admin&&!self?'disabled':'')+'>Editar nome</button>';
+  const remove=!admin&&!self?'<button type="button" class="admin-danger" data-admin-remove="'+m.member_id+'">Remover</button>':'';
+  return open+edit+remove+'</div></article>';
+ }).join('');
+ host.querySelectorAll('[data-admin-edit]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const member=members.find(m=>m.member_id===btn.dataset.adminEdit);if(!member)return;
+  const next=prompt('Novo nome do membro:',member.full_name||'');if(next===null)return;
+  const name=next.trim();if(name.length<2||name.length>70){showAdminMessage('O nome precisa ter entre 2 e 70 caracteres.','error');return;}
+  try{await callAdmin('rename',{member_id:member.member_id,full_name:name});}
+  catch(error){showAdminMessage(/unique|duplicate/i.test(error.message)?'Esse nome já está sendo usado por outro membro.':error.message,'error');return;}
+  showAdminMessage('Nome atualizado com sucesso.');await renderAdminMembers();await renderCommunity();
+ }));
+ host.querySelectorAll('[data-admin-remove]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const member=members.find(m=>m.member_id===btn.dataset.adminRemove);if(!member)return;
+  if(!confirm('Remover '+member.full_name+'? O acesso, perfil, progresso e medalhas desta conta serão apagados. Esta ação não pode ser desfeita.'))return;
+  try{await callAdmin('remove',{member_id:member.member_id});}
+  catch(error){showAdminMessage(error.message,'error');return;}
+  showAdminMessage('Membro removido. O perfil e o progresso também foram excluídos.');await renderAdminMembers();await renderCommunity();
+ }));
+}
+"""
+h, n = re.subn(r'async function authSubmit\(e\)\s*\{.*?(?=async function startApp\()', new_auth, h, count=1, flags=re.S)
+if n != 1:
+    raise SystemExit("Não consegui substituir o fluxo de autenticação/admin.")
+
+new_start = r"""async function startApp(){
+ try{
+  DATA.forEach(item=>{const option=document.createElement('option');option.value=item.date;option.textContent=fmt(item.date);$('datepick').append(option);});
+  $('datepick').value=selected;
+  $('datepick').onchange=event=>{selected=event.target.value;selectedManually=true;month=monthForDate(selected);renderHome();renderMonth();};
+  const refreshBrazilDay=()=>{
+   const today=brazilTodayISO();if(today!==observedBrazilDate){observedBrazilDate=today;selectedManually=false;}
+   if(!selectedManually){const next=planDateForToday();if(next!==selected){selected=next;month=monthForDate(selected);$('datepick').value=selected;renderHome();renderMonth();}}
+  };
+  refreshBrazilDay();
+  if(!window.coramDayTicker){window.coramDayTicker=setInterval(refreshBrazilDay,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBrazilDay();});}
+  const homeProgress=$('homeProgress');
+  if(homeProgress){const openHistory=()=>{tab('profile');setTimeout(()=>$('readinghistory')?.scrollIntoView({behavior:'smooth',block:'start'}),80);};homeProgress.addEventListener('click',openHistory);homeProgress.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openHistory();}});}
+  document.querySelectorAll('.nav button').forEach(button=>button.onclick=()=>tab(button.dataset.tab));
+  const authForm=$('authForm');if(!authForm)throw new Error('O formulário de acesso não foi encontrado.');
+  authForm.addEventListener('submit',authSubmit);
+  const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':'member'));
+  const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.addEventListener('click',()=>setAuthMode('admin_signup'));
+  const forgot=$('authForgot');if(forgot)forgot.addEventListener('click',requestPasswordReset);
+  const connectAdmin=$('adminConnectBtn');if(connectAdmin)connectAdmin.addEventListener('click',()=>{setAuthMode('admin_link');showAuthGate();});
+  const logout=$('logoutBtn');if(logout)logout.addEventListener('click',async()=>{if(!confirm('Deseja sair do acesso administrativo neste aparelho?'))return;const {error}=await supabase.auth.signOut();if(error)alert('Não foi possível sair: '+error.message);});
+  const saveProfile=$('saveprofile');if(saveProfile)saveProfile.onclick=async()=>{
+   if(!currentUser)return;
+   const name=$('name').value.trim();if(name.length<2||name.length>70){alert('Informe um nome entre 2 e 70 caracteres.');return;}
+   const normalized=normalizeMemberName(name);
+   if(normalized==='andre taqueu'&&currentProfile?.is_admin!==true){alert('Esse nome é reservado ao administrador.');return;}
+   const {data,error}=await supabase.from('profiles').update({full_name:name}).eq('id',currentUser.id).select('id,full_name,created_at,is_admin').single();
+   if(error){alert(/unique|duplicate/i.test(error.message)?'Esse nome já está sendo usado por outro membro.':error.message);return;}
+   currentProfile=data;$('name').value=data.full_name;renderStats();await renderCommunity();
+   saveProfile.textContent='Perfil salvo ✓';setTimeout(()=>saveProfile.textContent='Salvar meu perfil',1800);
+  };
+  setAuthMode('member');
+  const config=window.CORAM_SUPABASE_CONFIG||{};
+  if(!config.url||!config.anonKey)throw new Error('O serviço de acesso ainda não está configurado.');
+  await window.CORAM_SUPABASE_SDK_READY;
+  if(!window.coramSupabaseSDK?.createClient)throw new Error('A biblioteca de autenticação não foi carregada.');
+  supabase=window.coramSupabaseSDK.createClient(config.url,config.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  supabase.auth.onAuthStateChange((event,session)=>{
+   if(event==='PASSWORD_RECOVERY'){
+    window.coramPasswordRecoveryPending=true;currentUser=session?.user||currentUser;
+    setAuthMode('admin_finish');showAuthGate('Defina uma nova senha para concluir a recuperação do acesso administrativo.','success');
+   }
+   if(event==='SIGNED_OUT'){
+    currentUser=null;currentProfile=null;done=[];earnedBadgeCodes=[];
+    const adminNav=$('adminNav');if(adminNav)adminNav.style.display='none';
+    setAuthMode('member');showAuthGate();
+   }
+  });
+  const {data,error}=await supabase.auth.getSession();if(error)throw error;
+  if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member');showAuthGate();}
+ }catch(error){
+  console.error('Falha ao iniciar Plano Bíblico Coram Deo:',error);
+  showAuthGate('Não foi possível iniciar o acesso. Atualize a página e tente novamente. Detalhe: '+(error?.message||'erro desconhecido'),'error');
+ }
+}
+startApp();"""
+h, n = re.subn(r'async function startApp\(\)\s*\{.*?\n\}\s*\nstartApp\(\);', new_start, h, count=1, flags=re.S)
+if n != 1:
+    raise SystemExit("Não consegui corrigir a inicialização do aplicativo.")
+
+p.write_text(h, encoding="utf-8")
+print("Acesso por nome único + administrador preparado.")
