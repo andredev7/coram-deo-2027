@@ -1,5 +1,5 @@
 from pathlib import Path
-import sys
+import re, sys
 
 p = Path(sys.argv[1])
 h = p.read_text(encoding="utf-8")
