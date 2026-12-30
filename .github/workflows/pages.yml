@@ -49,9 +49,14 @@ jobs:
           gzip -t /tmp/coram-index.html.gz
           gzip --decompress --stdout /tmp/coram-index.html.gz > site/index.html
           python .build/simplify_login.py site/index.html
+          gzip --decompress --stdout .build/enhance_plan.py.gz > /tmp/enhance_plan.py
+          python /tmp/enhance_plan.py site/index.html
 
           cat .build/logo-01.b64 .build/logo-02.b64 .build/logo-03.b64 \
             | base64 --decode > site/assets/coram-deo-logo.webp
+          python -m pip install --quiet Pillow
+          python .build/transparent_logo.py site/assets/coram-deo-logo.webp site/assets/coram-deo-logo-transparent.webp
+          mv site/assets/coram-deo-logo-transparent.webp site/assets/coram-deo-logo.webp
           cat .build/icon-192.b64 | base64 --decode > site/assets/icon-192.png
           cat .build/icon-512-01.b64 .build/icon-512-02.b64 \
             | base64 --decode > site/assets/icon-512.png
@@ -68,6 +73,11 @@ jobs:
           test -s site/manifest.webmanifest
           test -s site/sw.js
           test -s site/assets/coram-deo-logo.webp
+          grep -q "planDateForToday" site/index.html
+          grep -q "America/Sao_Paulo" site/index.html
+          grep -q 'id="readinghistory"' site/index.html
+          grep -q "day-check" site/index.html
+          ! grep -q "selected='2027-01-01'" site/index.html
           test -s site/assets/supabase.js
           grep -q "createClient" site/assets/supabase.js
           grep -q "^var coramSupabaseSDK=" site/assets/supabase.js
