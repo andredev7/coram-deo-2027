@@ -21,6 +21,8 @@ new = """<div class="profile-edit-row">
         <option value="left">Mais à esquerda</option>
         <option value="right">Mais à direita</option>
       </select>
+      <label class="avatar-crop-label" for="avatarZoom">Zoom <span id="avatarZoomValue">1×</span></label>
+      <input id="avatarZoom" class="avatar-zoom" type="range" min="1" max="2.5" step="0.1" value="1" aria-label="Zoom do enquadramento da foto">
       <button id="removeAvatarBtn" class="avatar-remove-button" type="button" style="display:none">Remover</button>
     </div>
   </div>
@@ -43,6 +45,7 @@ css = """
 .avatar-remove-button{border:1px solid #eadfdb;background:#fff;color:#876f6c}
 .avatar-crop-label{font-size:10px;color:#806d68;font-weight:700;margin-left:2px}
 .avatar-crop-select{max-width:100%;border:1px solid #e5d8d2;border-radius:8px;padding:8px;background:#fffdfa;color:#503b37;font-size:10px}
+.avatar-zoom{width:100%;max-width:150px;accent-color:var(--wine);vertical-align:middle}
 .avatar-message{display:none;margin:-5px 0 12px;padding:9px 11px;border-radius:9px;font-size:10px;line-height:1.45}
 .avatar-message.show{display:block}.avatar-message.error{background:#fff0ef;color:#9a302d}.avatar-message.success{background:#edf5ee;color:#315d3b}
 .member-avatar{overflow:hidden}
@@ -117,7 +120,8 @@ async function makeAvatarBlob(file,position='center'){
   const url=URL.createObjectURL(file);const image=new Image();image.src=url;
   try{await image.decode();bitmap=image;}finally{URL.revokeObjectURL(url);}
  }
- const side=Math.min(bitmap.width,bitmap.height);
+ const zoom=Math.max(1,Math.min(2.5,Number($('avatarZoom')?.value||1)));
+ const side=Math.min(bitmap.width,bitmap.height)/zoom;
  let sx=(bitmap.width-side)/2,sy=(bitmap.height-side)/2;
  if(position==='top')sy=0;
  if(position==='bottom')sy=bitmap.height-side;
@@ -177,14 +181,16 @@ h = h[:start] + new_medals + h[end:]
 # Keep avatar URL when saving the existing profile.
 h = h.replace(".select('id,full_name,created_at,is_admin').single()", ".select('id,full_name,created_at,is_admin,avatar_url').single()", 1)
 
-handlers = """  const avatarInput=$('avatarInput');
+handlers = """  const zoomControl=$('avatarZoom');
+  if(zoomControl)zoomControl.addEventListener('input',()=>{const value=$('avatarZoomValue');if(value)value.textContent=Number(zoomControl.value).toFixed(1).replace('.0','')+'×';});
+  const avatarInput=$('avatarInput');
   if(avatarInput)avatarInput.addEventListener('change',async()=>{
    const file=avatarInput.files?.[0];if(!file)return;
    const button=$('removeAvatarBtn');if(button)button.disabled=true;
    showAvatarMessage('Preparando e enviando sua foto…','success');
    try{await uploadProfileAvatar(file);}
    catch(error){showAvatarMessage(error?.message||'Não foi possível enviar a foto. Tente novamente.','error');}
-   finally{avatarInput.value='';if(button)button.disabled=false;}
+   finally{avatarInput.value='';if(button)button.disabled=false;const zoom=$('avatarZoom');if(zoom){zoom.value='1';const label=$('avatarZoomValue');if(label)label.textContent='1×';}}
   });
   const removeAvatar=$('removeAvatarBtn');
   if(removeAvatar)removeAvatar.addEventListener('click',async()=>{
