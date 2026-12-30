@@ -31,6 +31,12 @@ auth = """<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" a
 """
 h = h[:start] + auth + h[end:]
 
+# Clarify persistence for name-only member profiles.
+h = h.replace(
+    'Seu progresso fica salvo na sua conta e sincronizado nos aparelhos em que você entrar.',
+    'Para participantes que entram só com nome, o perfil fica salvo neste navegador. Se trocar de aparelho ou apagar os dados, o acesso não poderá ser recuperado só pelo nome. O acesso ADM usa e-mail e senha.'
+)
+
 profile_anchor = '<p class="account-note" id="accountEmail"></p>'
 profile_controls = profile_anchor + """
 <button class="profile-save" id="adminConnectBtn" type="button" style="display:none">Vincular este perfil ao acesso ADM</button>
@@ -71,8 +77,8 @@ new_mode = """function setAuthMode(mode='member'){
  $('authForgot').style.display=admin?'block':'none';
  $('authPassword').autocomplete=signup||finish?'new-password':'current-password';
  $('authPassword').placeholder=signup||finish?'Crie uma senha com pelo menos 8 caracteres':'Sua senha';
- if(link)$('authEmail').value='andretakeo61@gmail.com';
- if(member)$('authEmail').value='';
+ if(admin||signup||link){$('authEmail').value='andretakeo61@gmail.com';$('authEmail').readOnly=true;}
+ else{$('authEmail').readOnly=false;if(member)$('authEmail').value='';}
 }"""
 h, n = re.subn(r'function setAuthMode\(.*?\n\}', lambda _: new_mode, h, count=1, flags=re.S)
 if n != 1:
