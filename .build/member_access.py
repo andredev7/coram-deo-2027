@@ -297,5 +297,200 @@ h, n = re.subn(r'async function startApp\(\)\s*\{.*?\n\}\s*\nstartApp\(\);', lam
 if n != 1:
     raise SystemExit("Não consegui corrigir a inicialização do aplicativo.")
 
+
+# Recovery for member accounts: convert the current anonymous account in place.
+h = h.replace(
+    '<button class="auth-switch" id="authSwitch" type="button">Acesso administrativo</button>',
+    '<button class="auth-switch" id="authSwitch" type="button">Acesso administrativo</button>\n    <button class="auth-forgot" id="authMemberLogin" type="button">Já tenho uma conta? Entrar com e-mail</button>'
+)
+h = h.replace(
+    'Vincular este perfil ao acesso ADM',
+    'Vincular e-mail para recuperar meu progresso'
+)
+h = h.replace(
+    'Os nomes são exclusivos: se alguém já estiver usando um nome, será necessário escolher outro. Seu perfil e seu progresso ficam salvos neste navegador.',
+    'Entre com seu nome para começar. No seu perfil, você pode vincular um e-mail e criar uma senha para recuperar suas leituras em outro aparelho.'
+)
+
+final_mode = r"""function setAuthMode(mode='member'){
+ authMode=mode;hideAuthMessage();
+ const member=mode==='member',memberLogin=mode==='member_login',memberLink=mode==='member_link';
+ const admin=mode==='admin',adminSignup=mode==='admin_signup';
+ const memberFinish=mode==='member_finish',adminFinish=mode==='admin_finish';
+ const showName=member;
+ const showEmail=memberLogin||memberLink||admin||adminSignup;
+ const showPassword=memberLogin||admin||adminSignup||memberFinish||adminFinish;
+ $('authTitle').textContent=member?'Vamos caminhar juntos?':memberLogin?'Entre na sua conta.':memberLink?'Proteja seu progresso.':memberFinish?'Crie sua senha.':adminFinish?'Defina sua senha.':adminSignup?'Primeiro acesso administrativo.':'Acesso administrativo.';
+ $('authSubtitle').textContent=member?'Digite seu nome para entrar no plano bíblico e aparecer na comunidade.':memberLogin?'Entre com o e-mail e a senha que você vinculou ao seu perfil.':memberLink?'Vincule um e-mail ao perfil atual. Depois da confirmação, crie uma senha para acessar suas leituras em outros aparelhos.':memberFinish?'Seu e-mail foi confirmado. Crie uma senha para entrar neste perfil em outros aparelhos.':adminFinish?'Defina uma nova senha para concluir o acesso administrativo.':adminSignup?'Crie o acesso administrativo autorizado.':'Entre com o e-mail e a senha do administrador.';
+ $('authNameWrap').style.display=showName?'block':'none';$('authName').required=showName;
+ $('authEmailWrap').style.display=showEmail?'block':'none';$('authEmail').required=showEmail;$('authEmail').readOnly=false;
+ $('authPasswordWrap').style.display=showPassword?'block':'none';$('authPassword').required=showPassword;
+ $('authSubmit').textContent=member?'Entrar no plano':memberLogin||admin?'Entrar':memberLink?'Enviar confirmação':memberFinish?'Salvar senha':adminFinish?'Salvar senha':'Criar acesso ADM';
+ $('authSwitch').style.display=(member||memberLogin||admin)?'block':'none';
+ $('authSwitch').textContent=member?'Acesso administrativo':memberLogin?'Voltar para entrar com nome':'Entrar como membro';
+ const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.style.display=member?'block':'none';
+ const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.style.display='none';
+ $('authForgot').style.display=(memberLogin||admin)?'block':'none';
+ $('authPassword').autocomplete=adminSignup||memberFinish||adminFinish?'new-password':'current-password';
+ $('authPassword').placeholder=adminSignup||memberFinish||adminFinish?'Crie uma senha com pelo menos 8 caracteres':'Sua senha';
+ if(showEmail&&mode!=='memberLogin')$('authEmail').value=mode==='member_link'?'':$('authEmail').value;
+ if(!showEmail)$('authEmail').readOnly=false;
+}"""
+h, n = re.subn(r'function setAuthMode\(.*?\n\}', lambda _: final_mode, h, count=1, flags=re.S)
+if n != 1: raise SystemExit("Não consegui instalar os modos de acesso com e-mail.")
+
+final_load = r"""async function loadAccount(user){
+ currentUser=user;
+ if(user?.user_metadata?.coram_member_password_pending===true && user.email && user.is_anonymous===true){
+  const refreshed=await supabase.auth.refreshSession();
+  if(refreshed?.data?.session?.user)user=refreshed.data.session.user;
+  currentUser=user;
+ }
+ const {data:profile,error:profileError}=await supabase.from('profiles').select('id,full_name,created_at,is_admin').eq('id',user.id).maybeSingle();
+ if(profileError){showAuthGate('Não foi possível carregar seu perfil: '+profileError.message,'error');return;}
+ if(!profile){showAuthGate('O perfil não foi criado corretamente. Fale com o administrador da igreja.','error');return;}
+ currentProfile=profile;
+ if(profile.is_admin===true&&user.user_metadata?.coram_password_pending===true){
+  $('authEmail').value=user.email||'';
+  setAuthMode('admin_finish');showAuthGate('Confirmação recebida. Agora defina sua senha administrativa.','success');return;
+ }
+ if(profile.is_admin!==true&&user.user_metadata?.coram_member_password_pending===true&&user.is_anonymous!==true){
+  $('authEmail').value=user.email||'';
+  setAuthMode('member_finish');showAuthGate('E-mail confirmado! Agora crie uma senha para recuperar seu progresso em outros aparelhos.','success');return;
+ }
+ const {data:rows,error}=await supabase.from('reading_completions').select('reading_date').eq('user_id',user.id).order('reading_date');
+ if(error){showAuthGate('Não foi possível carregar seu progresso: '+error.message,'error');return;}
+ done=(rows||[]).map(r=>r.reading_date);await refreshOwnBadges();
+ $('name').value=currentProfile.full_name||'';
+ const pendingEmail=user.user_metadata?.coram_member_pending_email||'';
+ $('accountEmail').textContent=(user.email|| (pendingEmail?'Confirmação enviada para '+pendingEmail:'Acesso neste aparelho · sem e-mail vinculado'))+(profile.is_admin?' · Administrador':user.is_anonymous===false?' · Conta recuperável':'');
+ const adminNav=$('adminNav');if(adminNav)adminNav.style.display=profile.is_admin?'flex':'none';
+ const linkButton=$('adminConnectBtn');
+ if(linkButton){
+  linkButton.style.display=user.is_anonymous===true?'block':'none';
+  linkButton.textContent=pendingEmail?'Reenviar confirmação de e-mail':'Vincular e-mail para recuperar meu progresso';
+ }
+ const logout=$('logoutBtn');if(logout)logout.style.display=profile.is_admin?'block':'none';
+ hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();
+ if(profile.is_admin)await renderAdminMembers();
+}
+"""
+h, n = re.subn(r'async function loadAccount\(user\)\s*\{.*?(?=async function authSubmit\()', lambda _: final_load, h, count=1, flags=re.S)
+if n != 1: raise SystemExit("Não consegui atualizar a abertura das contas e o carregamento do progresso.")
+
+final_auth = r"""
+function normalizeMemberName(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+async function authSubmit(e){
+ e.preventDefault();if(busy)return;
+ if(!supabase){showAuthMessage('O serviço de acesso ainda não iniciou. Atualize a página e tente novamente.','error');return;}
+ const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,fullName=$('authName').value.trim();
+ if(authMode==='member'){
+  if(fullName.length<2||fullName.length>70||!/[A-Za-zÀ-ÿ]/.test(fullName)){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
+  if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
+ }
+ if((authMode==='member_login'||authMode==='member_link'||authMode==='admin')&&!email){showAuthMessage('Informe um e-mail válido.','error');return;}
+ if((authMode==='member_login'||authMode==='admin'||authMode==='member_finish'||authMode==='admin_finish'||authMode==='admin_signup')&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
+ busy=true;$('authSubmit').disabled=true;hideAuthMessage();
+ try{
+  if(authMode==='member'){
+   const {data,error}=await supabase.auth.signInAnonymously({options:{data:{full_name:fullName}}});
+   if(error)throw error;
+   if(data.user)await loadAccount(data.user);
+  }else if(authMode==='member_login'||authMode==='admin'){
+   const {data,error}=await supabase.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   if(data.user)await loadAccount(data.user);
+  }else if(authMode==='member_link'){
+   if(!currentUser||currentUser.is_anonymous!==true)throw new Error('Abra esta opção dentro do perfil que deseja manter.');
+   const metadata={...(currentUser.user_metadata||{}),coram_member_password_pending:true,coram_member_pending_email:email};
+   const {data,error}=await supabase.auth.updateUser({email,data:metadata},{emailRedirectTo:window.location.origin+window.location.pathname});
+   if(error)throw error;
+   currentUser=data.user||currentUser;
+   if(currentUser.is_anonymous===false){
+    setAuthMode('member_finish');$('authEmail').value=email;
+    showAuthMessage('E-mail vinculado. Agora crie uma senha para entrar no mesmo perfil em outros aparelhos.','success');
+   }else{
+    showAuthMessage('Enviamos uma confirmação para '+email+'. Abra o e-mail e confirme o endereço. Depois, volte ao aplicativo para criar sua senha. Suas leituras e medalhas continuam neste perfil.','success');
+   }
+  }else if(authMode==='member_finish'||authMode==='admin_finish'){
+   if(!currentUser)throw new Error('Sua sessão de confirmação expirou. Entre novamente ou solicite outro link de recuperação.');
+   const metadata={...(currentUser.user_metadata||{}),coram_member_password_pending:false,coram_member_pending_email:'',coram_password_pending:false};
+   const {data,error}=await supabase.auth.updateUser({password,data:metadata});
+   if(error)throw error;
+   const refreshed=await supabase.auth.refreshSession();
+   const freshUser=refreshed?.data?.session?.user||data.user||currentUser;
+   currentUser=freshUser;
+   await loadAccount(freshUser);
+  }else if(authMode==='admin_signup'){
+   const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:'André Takeo'},emailRedirectTo:window.location.origin+window.location.pathname}});
+   if(error)throw error;
+   if(data.session&&data.user)await loadAccount(data.user);
+   else{setAuthMode('admin');showAuthMessage('Enviamos a confirmação para '+email+'. Depois de confirmar, entre com seu e-mail e senha.','success');}
+  }
+ }catch(err){
+  const message=err?.message||'Não foi possível concluir. Tente novamente.';
+  if(authMode==='member'&&/duplicate key|unique constraint|profiles_normalized_name_uidx|database error saving new user/i.test(message)){
+   showAuthMessage('Esse nome já está em uso. Escolha outro nome ou acrescente seu sobrenome.','error');
+  }else if(/email_exists|email address.*already|already registered/i.test(message)){
+   showAuthMessage('Esse e-mail já está vinculado a outra conta. Entre com ele pela opção “Já tenho uma conta” ou use outro endereço.','error');
+  }else if(/invalid login credentials/i.test(message)){
+   showAuthMessage('E-mail ou senha incorretos. Confira os dados e tente novamente.','error');
+  }else if(/email not confirmed/i.test(message)){
+   showAuthMessage('Confirme seu e-mail antes de entrar.','error');
+  }else showAuthMessage(message,'error');
+ }finally{
+  $('authSubmit').disabled=false;
+  $('authSubmit').textContent=authMode==='member'?'Entrar no plano':authMode==='member_login'||authMode==='admin'?'Entrar':authMode==='member_link'?'Enviar confirmação':authMode==='member_finish'||authMode==='admin_finish'?'Salvar senha':'Criar acesso ADM';
+  busy=false;
+ }
+}
+"""
+h, n = re.subn(r'async function authSubmit\(e\)\s*\{.*?(?=async function requestPasswordReset\()', lambda _: final_auth, h, count=1, flags=re.S)
+if n != 1: raise SystemExit("Não consegui instalar o fluxo de vinculação e login por e-mail.")
+
+final_reset = r"""async function requestPasswordReset(){
+ const email=$('authEmail').value.trim().toLowerCase();
+ if(!email){showAuthMessage('Digite o e-mail vinculado à sua conta.','error');return;}
+ const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+ if(error)showAuthMessage(error.message,'error');
+ else showAuthMessage('Enviamos um link de recuperação para este endereço, caso exista uma conta vinculada a ele.','success');
+}
+"""
+h, n = re.subn(r'async function requestPasswordReset\(\)\s*\{.*?(?=function showAdminMessage)', lambda _: final_reset, h, count=1, flags=re.S)
+if n != 1: raise SystemExit("Não consegui atualizar a recuperação de senha.")
+
+# Connect the new email login, profile linking button, and password recovery flow.
+h = h.replace(
+ "const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':authMode==='admin_signup'?'admin':'member'));",
+ "const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':'member'));\n  const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.addEventListener('click',()=>setAuthMode('member_login'));"
+)
+h = h.replace(
+ "const connectAdmin=$('adminConnectBtn');if(connectAdmin)connectAdmin.addEventListener('click',()=>{setAuthMode('admin_link');showAuthGate();});",
+ "const connectAdmin=$('adminConnectBtn');if(connectAdmin)connectAdmin.addEventListener('click',()=>{setAuthMode('member_link');showAuthGate();});"
+)
+h = h.replace(
+ "setAuthMode('admin_finish');showAuthGate('Defina uma nova senha para concluir a recuperação do acesso administrativo.','success');",
+ "setAuthMode(session?.user?.user_metadata?.coram_password_pending===true?'admin_finish':'member_finish');showAuthGate('Defina uma nova senha para recuperar o acesso à sua conta.','success');"
+)
+h = h.replace(
+ "if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member');showAuthGate();}",
+ "if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member');showAuthGate();}"
+)
+# After email confirmation, refresh the JWT so Supabase stops treating the account as anonymous.
+h = h.replace(
+ "if(event==='PASSWORD_RECOVERY'){",
+ "if((event==='SIGNED_IN'||event==='USER_UPDATED')&&session?.user?.user_metadata?.coram_member_password_pending===true){\n    window.setTimeout(async()=>{try{const refreshed=await supabase.auth.refreshSession();if(refreshed?.data?.session?.user)await loadAccount(refreshed.data.session.user);}catch(error){console.warn('Não foi possível atualizar a sessão após a confirmação do e-mail:',error);}},0);\n   }\n   if(event==='PASSWORD_RECOVERY'){"
+)
+# Explain that email linking is optional and protects the existing anonymous profile.
+h = h.replace(
+ "Para participantes que entram só com nome, o perfil fica salvo neste navegador. Se trocar de aparelho ou apagar os dados, o acesso não poderá ser recuperado só pelo nome. O acesso ADM usa e-mail e senha.",
+ "Entre com seu nome para começar. Vincule um e-mail no perfil para proteger suas leituras e recuperar a conta em outro aparelho."
+)
+
+# Build-time checks: the final app must expose both conversion and recovery paths.
+for token in ["member_login","member_link","member_finish","updateUser({email,data:metadata}","signInWithPassword({email,password})","resetPasswordForEmail(email"]:
+ if token not in h: raise SystemExit("Validação de recuperação de conta falhou: "+token)
+
+
 p.write_text(h, encoding="utf-8")
 print("Acesso por nome único + administrador preparado.")
