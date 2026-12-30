@@ -502,6 +502,55 @@ h = h.replace(
  "Entre com seu nome para começar. Vincule um e-mail no perfil para proteger suas leituras e recuperar a conta em outro aparelho."
 )
 
+
+# A gentle, one-time prompt after a participant creates their name-only account.
+# It is non-modal, dismissible, and links directly to the existing email-linking flow.
+h = h.replace(
+ 'async function loadAccount(user){',
+ 'async function loadAccount(user,showProtectionPrompt=false){',
+ 1
+)
+h = h.replace(
+ 'if(data.user)await loadAccount(data.user);',
+ 'if(data.user)await loadAccount(data.user,true);',
+ 1
+)
+prompt_script = r"""
+function showAccountProtectionPrompt(){
+ if(document.getElementById('coramAccountProtectionPrompt'))return;
+ const name=(currentProfile?.full_name||'');
+ const card=document.createElement('aside');
+ card.id='coramAccountProtectionPrompt';
+ card.setAttribute('role','status');
+ card.setAttribute('aria-live','polite');
+ card.innerHTML='<div class="coram-protect-icon" aria-hidden="true">🔒</div><div class="coram-protect-copy"><strong></strong><span>Vincule um e-mail para recuperar suas leituras se trocar de aparelho ou perder o acesso a este navegador.</span><div class="coram-protect-actions"><button type="button" class="coram-protect-link">Proteger meu progresso</button><button type="button" class="coram-protect-later" aria-label="Fechar aviso">Agora não</button></div></div>';
+ card.querySelector('strong').textContent=(name?name+', ':'')+'proteja seu progresso';
+ const style=document.createElement('style');
+ style.textContent='#coramAccountProtectionPrompt{position:fixed;z-index:10040;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(460px,calc(100vw - 28px));box-sizing:border-box;display:flex;gap:12px;align-items:flex-start;padding:15px 16px;border:1px solid #eadcc9;border-radius:16px;background:#fffdf9;color:#512630;box-shadow:0 12px 34px rgba(55,30,24,.16);font:500 12px/1.45 system-ui,sans-serif;animation:coramProtectIn .24s ease-out}#coramAccountProtectionPrompt .coram-protect-icon{font-size:23px;line-height:1.2}#coramAccountProtectionPrompt .coram-protect-copy{min-width:0;flex:1}#coramAccountProtectionPrompt strong{display:block;font-size:14px;margin-bottom:3px;color:#682632}#coramAccountProtectionPrompt span{display:block;color:#756965}#coramAccountProtectionPrompt .coram-protect-actions{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}#coramAccountProtectionPrompt button{font:700 11px system-ui,sans-serif;cursor:pointer;border:0}#coramAccountProtectionPrompt .coram-protect-link{background:#782532;color:white;border-radius:9px;padding:9px 12px}#coramAccountProtectionPrompt .coram-protect-later{background:transparent;color:#756965;padding:8px 2px}@keyframes coramProtectIn{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}@media(prefers-reduced-motion:reduce){#coramAccountProtectionPrompt{animation:none}}';
+ document.head.appendChild(style);
+ document.body.appendChild(card);
+ const close=()=>{card.remove();style.remove();};
+ card.querySelector('.coram-protect-later').addEventListener('click',close);
+ card.querySelector('.coram-protect-link').addEventListener('click',()=>{
+  close();
+  if(typeof setAuthMode==='function'&&typeof showAuthGate==='function'){
+   setAuthMode('member_link');
+   showAuthGate();
+  }
+ });
+ window.setTimeout(()=>{if(card.isConnected)close();},14000);
+}
+"""
+if (!h.includes("function showAccountProtectionPrompt()")) {
+ const anchor="async function loadAccount(user,showProtectionPrompt=false){";
+ if(!h.includes(anchor))throw new Error("Não encontrei a função final de carregamento de conta.");
+ h=h.replace(anchor,prompt_script+"\n"+anchor,1);
+}
+const loadNeedle="hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();";
+if(h.split(loadNeedle).length!==2)throw new Error("Não encontrei o ponto único de carregamento final da interface.");
+h=h.replace(loadNeedle,loadNeedle+"\n  if(showProtectionPrompt&&user?.is_anonymous===true)showAccountProtectionPrompt();",1);
+if(!h.includes("showAccountProtectionPrompt();")||!h.includes("loadAccount(data.user,true)"))throw new Error("Validação do lembrete de proteção falhou.");
+
 # Build-time checks: the final app must expose both conversion and recovery paths.
 for token in ["member_login","member_link","member_finish","updateUser({email,data:metadata}","signInWithPassword({email,password})","resetPasswordForEmail(email"]:
  if token not in h: raise SystemExit("Validação de recuperação de conta falhou: "+token)
