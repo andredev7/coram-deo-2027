@@ -7,11 +7,20 @@ Aplicativo instalável (PWA) da Coram Deo Church para o plano anual de leitura b
 - A comunidade lê perfis reais cadastrados no banco, sem e-mail público.
 - O progresso fica associado à sessão anônima do navegador.
 
-## Importante sobre a entrada pelo nome
+## Recuperação de conta dos participantes
 
-Ative **Authentication → Sign In / Providers → Anonymous Sign-Ins** no painel Supabase. Sem isso, o Supabase bloqueia a criação de novos perfis.
+O primeiro acesso continua sendo feito somente com o nome. Para proteger o progresso, o participante pode abrir **Meu perfil → Vincular e-mail para recuperar meu progresso**.
 
-Perfis anônimos não podem ser recuperados depois de sair, limpar os dados do navegador ou trocar de aparelho. Para manter o mesmo progresso, a pessoa deve usar o mesmo aparelho e navegador.
+1. Informe um e-mail que ainda não esteja vinculado a outra conta.
+2. Abra a mensagem de confirmação no mesmo navegador em que iniciou a vinculação.
+3. Volte ao aplicativo e crie uma senha.
+4. Em outro aparelho, use **Já tenho uma conta? Entrar com e-mail** para recuperar o mesmo perfil, leituras e medalhas.
+
+A vinculação atualiza a conta anônima existente com `updateUser()`; não cria um segundo usuário, portanto mantém o mesmo ID associado às leituras. O app não mescla automaticamente dados de contas diferentes quando o e-mail já está em uso.
+
+Membros que ainda não vincularam um e-mail continuam dependentes do mesmo navegador/aparelho. A vinculação precisa ser feita enquanto ainda estão conectados ao perfil original.
+
+Mantenha a confirmação de e-mail ativada em **Supabase → Authentication → Providers → Email**. Ela é necessária para validar que o endereço realmente pertence ao participante.
 
 A chave publishable pode estar no front-end. Nunca coloque uma chave secreta ou service_role no site. O banco continua protegido por Row Level Security.
 
