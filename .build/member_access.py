@@ -40,7 +40,7 @@ h = h.replace(
 profile_anchor = '<p class="account-note" id="accountEmail"></p>'
 profile_controls = profile_anchor + """
 <button class="profile-save" id="adminConnectBtn" type="button" style="display:none">Vincular este perfil ao acesso ADM</button>
-<button class="profile-save" id="logoutBtn" type="button" style="display:none;margin-top:8px">Sair da conta ADM</button>"""
+<button class="profile-save" id="logoutBtn" type="button" style="display:none;margin-top:8px">Sair da conta</button>"""
 if profile_anchor not in h:
     raise SystemExit("Não encontrei o local dos controles do perfil.")
 h = h.replace(profile_anchor, profile_controls, 1)
@@ -254,7 +254,20 @@ new_start = r"""async function startApp(){
   const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.addEventListener('click',()=>setAuthMode('admin_signup'));
   const forgot=$('authForgot');if(forgot)forgot.addEventListener('click',requestPasswordReset);
   const connectAdmin=$('adminConnectBtn');if(connectAdmin)connectAdmin.addEventListener('click',()=>{setAuthMode('admin_link');showAuthGate();});
-  const logout=$('logoutBtn');if(logout)logout.addEventListener('click',async()=>{if(!confirm('Deseja sair do acesso administrativo neste aparelho?'))return;const {error}=await supabase.auth.signOut();if(error)alert('Não foi possível sair: '+error.message);});
+  const logout=$('logoutBtn');if(logout)logout.addEventListener('click',async()=>{
+   const anonymous=currentUser?.is_anonymous===true;
+   const message=anonymous
+    ?'Este perfil ainda não tem e-mail vinculado. Se você sair, não conseguirá recuperar suas leituras apenas digitando seu nome em outro acesso. Recomendamos cancelar, vincular um e-mail em Meu perfil e depois sair. Deseja sair mesmo assim?'
+    :'Deseja sair desta conta neste aparelho? Você poderá entrar novamente com seu e-mail e senha.';
+   if(!confirm(message))return;
+   logout.disabled=true;
+   try{
+    const {error}=await supabase.auth.signOut({scope:'local'});
+    if(error)throw error;
+   }catch(error){
+    alert('Não foi possível sair da conta: '+(error?.message||'Tente novamente.'));
+   }finally{logout.disabled=false;}
+  });
   const saveProfile=$('saveprofile');if(saveProfile)saveProfile.onclick=async()=>{
    if(!currentUser)return;
    const name=$('name').value.trim();if(name.length<2||name.length>70){alert('Informe um nome entre 2 e 70 caracteres.');return;}
@@ -370,7 +383,7 @@ final_load = r"""async function loadAccount(user){
   linkButton.style.display=user.is_anonymous===true?'block':'none';
   linkButton.textContent=pendingEmail?'Reenviar confirmação de e-mail':'Vincular e-mail para recuperar meu progresso';
  }
- const logout=$('logoutBtn');if(logout)logout.style.display=profile.is_admin?'block':'none';
+ const logout=$('logoutBtn');if(logout)logout.style.display='block';
  hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();
  if(profile.is_admin)await renderAdminMembers();
 }
