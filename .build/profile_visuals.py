@@ -934,7 +934,7 @@ const adminPlanEditorReady = (() => {
  load();return true;
 })();
 </script>"""
-    h=h.replace("</body>",script+"\\n</body>",1)
+    h=h.replace("</body>",script+"\n</body>",1)
 
 for token in ["reading_plan_overrides","data-admin-remove-avatar","adminPlanSave","accessibilityVoice","Configurações de acessibilidade","naturalScore"]:
     if token not in h:raise SystemExit("Validação de integração falhou: "+token)
