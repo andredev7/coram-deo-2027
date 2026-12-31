@@ -52,6 +52,19 @@ jobs:
           python .build/simplify_login.py site/index.html
           gzip --decompress --stdout .build/enhance_plan.py.gz > /tmp/enhance_plan.py
           python /tmp/enhance_plan.py site/index.html
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          h=Path("site/index.html").read_text(encoding="utf-8")
+          print("=== SCRIPTURE LINK DIAGNOSTIC ===")
+          for m in re.finditer(r".{0,180}(?:bible|scripture|chapter|passage|reading|cap[ií]tulo|livro).{0,220}", h, re.I):
+              s=m.group(0).replace("\\n"," ")
+              print(s[:420])
+          print("=== ANCHORS WITH HREF ===")
+          for m in re.finditer(r"<a\\b[^>]*>", h, re.I):
+              s=m.group(0)
+              if re.search(r"bible|scripture|chapter|passage|reading|href",s,re.I): print(s[:500])
+          PY
           python .build/admin_auth.py site/index.html
           python .build/member_access.py site/index.html
           python .build/profile_visuals.py site/index.html
