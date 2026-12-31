@@ -131,7 +131,15 @@ if n != 1:
 
 new_load = """async function loadAccount(user){
  currentUser=user;
- if(user?.is_anonymous===true){
+ // Recovery must take precedence over anonymous-profile routing.
+ if(window.coramPasswordRecoveryPending||user?.user_metadata?.coram_password_pending===true){
+  $('authEmail').value=user.email||user.user_metadata?.coram_pending_email||'';
+  setAuthMode('finish_password');showAuthGate();
+  showAuthMessage('Defina uma nova senha para concluir a recuperação da conta.','success');
+  return;
+ }
+ // A recovered anonymous identity may still carry is_anonymous=true after an admin email/password assignment.
+ if(user?.is_anonymous===true&&!user?.email){
   const {data:oldProfile,error}=await supabase.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
   if(error){showAuthGate('Não foi possível carregar seu perfil antigo. Atualize a página e tente novamente.','error');return;}
   $('authName').value=oldProfile?.full_name||user.user_metadata?.full_name||'';
@@ -140,12 +148,6 @@ new_load = """async function loadAccount(user){
   setAuthMode('convert');showAuthGate();
   if(pendingEmail)showAuthMessage('A confirmação para '+pendingEmail+' ainda está pendente. Abra o e-mail enviado e confirme o endereço. Seu histórico continua neste perfil.','success');
   else showAuthMessage('Encontramos seu perfil antigo. Vincule um e-mail para manter seu progresso ao criar sua conta.','success');
-  return;
- }
- if(window.coramPasswordRecoveryPending||user?.user_metadata?.coram_password_pending===true){
-  currentUser=user;$('authEmail').value=user.email||user.user_metadata?.coram_pending_email||'';
-  setAuthMode('finish_password');showAuthGate();
-  showAuthMessage(window.coramPasswordRecoveryPending?'Defina uma nova senha para concluir a recuperação da conta.':'E-mail confirmado! Agora defina uma senha para acessar seu perfil em outros aparelhos.','success');
   return;
  }
  const {data:profile,error:profileError}=await supabase.from('profiles').select('id,full_name,created_at,is_admin').eq('id',user.id).maybeSingle();
