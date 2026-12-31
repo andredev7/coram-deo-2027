@@ -208,7 +208,7 @@ async function renderAdminMembers(){
  host.innerHTML=members.map(m=>{
   const self=m.member_id===currentUser.id,admin=m.is_admin===true,days=Number(m.completed_days||0);
   const joined=m.created_at?new Date(m.created_at).toLocaleDateString('pt-BR'):'—';
-  const open='<article class="admin-member"><div><strong>'+escapeHTML(m.full_name||'Membro')+'</strong><p>'+(admin?escapeHTML(m.email||'Acesso administrativo'):'Acesso pelo nome')+'</p><small>'+days+' '+(days===1?'dia concluído':'dias concluídos')+' · cadastro em '+joined+(admin?' · Administrador':'')+(self?' · Você':'')+'</small></div><div class="admin-member-actions">';
+  const open='<article class="admin-member"><div><strong>'+escapeHTML(m.full_name||'Membro')+'</strong><p>'+(m.email?escapeHTML(m.email):(admin?'Acesso administrativo':'Acesso pelo nome'))+'</p><small>'+days+' '+(days===1?'dia concluído':'dias concluídos')+' · cadastro em '+joined+(admin?' · Administrador':'')+(self?' · Você':'')+'</small></div><div class="admin-member-actions">';
   const edit='<button type="button" class="admin-secondary" data-admin-edit="'+m.member_id+'" '+(admin&&!self?'disabled':'')+'>Editar nome</button>';
   const remove=!admin&&!self?'<button type="button" class="admin-danger" data-admin-remove="'+m.member_id+'">Remover</button>':'';
   return open+edit+remove+'</div></article>';
