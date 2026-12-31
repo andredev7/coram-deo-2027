@@ -182,20 +182,24 @@ function keyVerseForDay(x){
     for item in data:
         readings = [parse_reading(item.get("ot")), parse_reading(item.get("nt"))]
         selected = None
-        for r in readings:
-            if not r:
+        source = None
+        for reading in readings:
+            if not reading:
                 continue
-            selected = choose(r)
-            if selected and selected[2]:
+            candidate = choose(reading)
+            if candidate and candidate[2]:
+                selected, source = candidate, reading
                 break
-            if selected and r is readings[0]:
-                continue
         if not selected:
+            source = next((reading for reading in readings if reading), None)
+            selected = choose(source) if source else None
+        if not selected or not source:
             raise SystemExit("Não foi possível selecionar versículo para " + item.get("date", "?"))
         chapter, verse, is_curated = selected
-        source = next((r for r in readings if r and r["start"] <= chapter <= r["end"]), None)
-        if not source or verse < source["verse_start"] or (source["start"] == source["end"] and verse > source["verse_end"]):
-            raise SystemExit("Versículo fora da passagem do dia " + item.get("date", "?"))
+        if not (source["start"] <= chapter <= source["end"]):
+            raise SystemExit("Capítulo fora da passagem no dia " + item.get("date", "?"))
+        if chapter == source["start"] == source["end"] and not (source["verse_start"] <= verse <= source["verse_end"]):
+            raise SystemExit("Versículo fora da passagem no dia " + item.get("date", "?"))
         if is_curated:
             curated += 1
         else:
