@@ -116,6 +116,25 @@ if n != 1:
     raise SystemExit("Não consegui substituir loadAccount().")
 
 new_auth = r"""
+function translateAuthError(error){
+ const raw=String(error?.message||error||'').trim();
+ const code=String(error?.code||'').toLowerCase();
+ const rules=[
+  [/invalid login credentials|invalid credentials/i,'E-mail ou senha incorretos. Confira os dados e tente novamente.'],
+  [/email not confirmed/i,'Seu e-mail ainda não foi confirmado. Abra a mensagem enviada e confirme o endereço.'],
+  [/user already registered|email.*already.*registered|already exists/i,'Já existe uma conta cadastrada com esse e-mail.'],
+  [/password should be at least|weak password|password.*too short/i,'A senha precisa ter pelo menos 8 caracteres e ser mais difícil de adivinhar.'],
+  [/same password/i,'Escolha uma senha diferente da senha atual.'],
+  [/rate limit|too many requests/i,'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.'],
+  [/network|fetch failed|failed to fetch/i,'Não foi possível conectar ao serviço. Verifique sua internet e tente novamente.'],
+  [/expired|otp.*expired|token.*expired/i,'Este link expirou ou já foi utilizado. Solicite um novo e-mail.'],
+  [/invalid.*otp|otp.*invalid|token.*invalid/i,'Este link não é válido ou já foi utilizado. Solicite um novo e-mail.']
+ ];
+ for(const [pattern,message] of rules)if(pattern.test(raw))return message;
+ if(code==='over_email_send_rate_limit')return 'Muitos e-mails foram solicitados em pouco tempo. Aguarde e tente novamente.';
+ if(code==='weak_password')return 'A senha escolhida é muito fácil. Escolha outra com pelo menos 8 caracteres.';
+ return 'Não foi possível concluir a solicitação. Confira os dados e tente novamente.';
+}
 function normalizeMemberName(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
 
 async function authSubmit(e){
@@ -174,7 +193,7 @@ async function authSubmit(e){
    showAuthMessage('Confirme o e-mail administrativo antes de entrar.','error');
   }else if(/email_exists|already registered/i.test(message)){
    showAuthMessage('Esse e-mail já está cadastrado. Volte ao acesso ADM e entre com sua senha.','error');
-  }else showAuthMessage(message,'error');
+  }else showAuthMessage(translateAuthError(err),'error');
  }finally{
   $('authSubmit').disabled=false;
   $('authSubmit').textContent=authMode==='member'?'Entrar no plano':authMode==='admin_link'?'Enviar confirmação':authMode==='admin_finish'?'Salvar senha':authMode==='admin_signup'?'Criar acesso ADM':'Entrar como ADM';
@@ -186,7 +205,7 @@ async function requestPasswordReset(){
  const email=$('authEmail').value.trim().toLowerCase();
  
  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
- if(error)showAuthMessage(error.message,'error');
+ if(error)showAuthMessage(translateAuthError(error),'error');
  else showAuthMessage('Enviamos um link de recuperação para o e-mail administrativo.','success');
 }
 
@@ -293,6 +312,8 @@ new_start = r"""async function startApp(){
   if(!config.url||!config.anonKey)throw new Error('O serviço de acesso ainda não está configurado.');
   await window.CORAM_SUPABASE_SDK_READY;
   if(!window.coramSupabaseSDK?.createClient)throw new Error('A biblioteca de autenticação não foi carregada.');
+  const recoveryQuery=new URLSearchParams(window.location.search);const recoveryHash=new URLSearchParams((window.location.hash||'').replace(/^#/,''));
+  if(recoveryQuery.get('flow')==='recovery'||recoveryQuery.get('type')==='recovery'||recoveryHash.get('type')==='recovery')window.coramPasswordRecoveryPending=true;
   supabase=window.coramSupabaseSDK.createClient(config.url,config.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   $('authSubmit').disabled=false;
   supabase.auth.onAuthStateChange((event,session)=>{
@@ -572,7 +593,7 @@ if "showAccountProtectionPrompt();" not in h or "loadAccount(data.user,true)" no
  raise SystemExit("Validação do lembrete de proteção falhou.")
 
 # Build-time checks: the final app must expose both conversion and recovery paths.
-for token in ["member_login","member_link","member_finish","updateUser({email,data:metadata}","signInWithPassword({email,password})","resetPasswordForEmail(email","searchParams.set('flow','recovery')","window.coramPasswordRecoveryPending","O acesso só será liberado depois que você salvar a nova senha"]:
+for token in ["member_login","member_link","member_finish","updateUser({email,data:metadata}","signInWithPassword({email,password})","resetPasswordForEmail(email","searchParams.set('flow','recovery')","window.coramPasswordRecoveryPending","O acesso só será liberado depois que você salvar a nova senha","function translateAuthError(error)"]:
  if token not in h: raise SystemExit("Validação de recuperação de conta falhou: "+token)
 
 
