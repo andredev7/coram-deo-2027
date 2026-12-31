@@ -879,7 +879,7 @@ remove_new = """const recover=m.can_recover&&!self?'<button type="button" class=
 if remove_old in h:h=h.replace(remove_old,remove_new,1)
 elif "data-admin-remove-avatar" not in h:raise SystemExit("Ações dos membros não encontradas.")
 if "data-admin-remove-avatar" in h and "data-admin-recover" not in h:
-    h=h.replace("const removeAvatar=", "const recover=m.can_recover&&!self?'<button type=\\"button\\" class=\\"admin-secondary\\" data-admin-recover=\\"'+m.member_id+'\\">Recuperar acesso</button>':'';\\n  const removeAvatar=", 1)
+    h=h.replace("const removeAvatar=", "const recover=m.can_recover&&!self?'<button type=\\"button\\" class=\\"admin-secondary\\" data-admin-recover=\\"'+m.member_id+'\\">Recuperar acesso</button>':'';\n  const removeAvatar=", 1)
     h=h.replace("return open+edit+removeAvatar+remove", "return open+edit+recover+removeAvatar+remove", 1)
 recover_handler = """host.querySelectorAll('[data-admin-recover]').forEach(btn=>btn.addEventListener('click',async()=>{
   const member=members.find(m=>m.member_id===btn.dataset.adminRecover);if(!member||!member.can_recover)return;
