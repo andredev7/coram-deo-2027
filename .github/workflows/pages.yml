@@ -112,6 +112,17 @@ jobs:
           grep -q "hero-subtitle-readable" site/index.html
           grep -q "pageshow" site/index.html
           grep -q "authForm.addEventListener" site/index.html
+          # Prevent the login screen from becoming visible before an existing account is fully loaded.
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("site/index.html").read_text(encoding="utf-8")
+          start = html.index("const {data,error}=await supabase.auth.getSession()")
+          account = html.index("await loadAccount(data.session.user)", start)
+          ready = html.index("document.documentElement.classList.add('coram-auth-ready')", start)
+          if ready <= account:
+              raise SystemExit("Auth gate can appear before the saved account is loaded.")
+          print("Inicialização sem flash da tela de cadastro validada.")
+          PY
           test -s site/supabase-config.js
           test -s site/manifest.webmanifest
           test -s site/sw.js
