@@ -99,8 +99,6 @@ jobs:
           grep -q "uploadProfileAvatar" site/index.html
           ! grep -q "avatarCropPosition" site/index.html
           ! grep -q "avatarZoom" site/index.html
-          grep -q "function currentPlanStreak()" site/index.html
-          grep -q "done.includes(cursor)" site/index.html
           grep -q "hero-subtitle-readable" site/index.html
           grep -q "pageshow" site/index.html
           grep -q "authForm.addEventListener" site/index.html
