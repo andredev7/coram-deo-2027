@@ -298,7 +298,7 @@ new_start = r"""async function startApp(){
   supabase.auth.onAuthStateChange((event,session)=>{
    if(event==='PASSWORD_RECOVERY'){
     window.coramPasswordRecoveryPending=true;currentUser=session?.user||currentUser;
-    setAuthMode('admin_finish');showAuthGate('Defina uma nova senha para concluir a recuperação do acesso administrativo.','success');
+    setAuthMode(session?.user?.user_metadata?.coram_password_pending===true?'admin_finish':'member_finish');showAuthGate('Defina uma nova senha para concluir a recuperação do acesso.','success');
    }
    if(event==='SIGNED_OUT'){
     currentUser=null;currentProfile=null;done=[];earnedBadgeCodes=[];
@@ -374,6 +374,12 @@ final_load = r"""async function loadAccount(user){
  if(profileError){showAuthGate('Não foi possível carregar seu perfil: '+profileError.message,'error');return;}
  if(!profile){showAuthGate('O perfil não foi criado corretamente. Fale com o administrador da igreja.','error');return;}
  currentProfile=profile;
+ if(window.coramPasswordRecoveryPending){
+  $('authEmail').value=user.email||'';
+  setAuthMode(profile.is_admin===true?'admin_finish':'member_finish');
+  showAuthGate('Defina uma nova senha para concluir a recuperação do acesso.','success');
+  return;
+ }
  if(profile.is_admin===true&&user.user_metadata?.coram_password_pending===true){
   $('authEmail').value=user.email||'';
   setAuthMode('admin_finish');showAuthGate('Confirmação recebida. Agora defina sua senha administrativa.','success');return;
@@ -441,6 +447,8 @@ async function authSubmit(e){
    const metadata={...(currentUser.user_metadata||{}),coram_member_password_pending:false,coram_member_pending_email:'',coram_password_pending:false};
    const {data,error}=await supabase.auth.updateUser({password,data:metadata});
    if(error)throw error;
+   window.coramPasswordRecoveryPending=false;
+   const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete('flow');window.history.replaceState({},document.title,cleanUrl.toString());
    const refreshed=await supabase.auth.refreshSession();
    const freshUser=refreshed?.data?.session?.user||data.user||currentUser;
    currentUser=freshUser;
@@ -477,9 +485,11 @@ if n != 1: raise SystemExit("Não consegui instalar o fluxo de vinculação e lo
 final_reset = r"""async function requestPasswordReset(){
  const email=$('authEmail').value.trim().toLowerCase();
  if(!email){showAuthMessage('Digite o e-mail vinculado à sua conta.','error');return;}
- const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+ const recoveryRedirect=new URL(window.location.pathname,window.location.origin);
+ recoveryRedirect.searchParams.set('flow','recovery');
+ const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:recoveryRedirect.toString()});
  if(error)showAuthMessage(error.message,'error');
- else showAuthMessage('Enviamos um link de recuperação para este endereço, caso exista uma conta vinculada a ele.','success');
+ else showAuthMessage('Se houver uma conta vinculada a este e-mail, enviaremos um link para criar uma nova senha. O acesso só será liberado depois que você salvar a nova senha.','success');
 }
 """
 h, n = re.subn(r'async function requestPasswordReset\(\)\s*\{.*?(?=function showAdminMessage)', lambda _: final_reset, h, count=1, flags=re.S)
@@ -505,7 +515,7 @@ h = h.replace(
 # After email confirmation, refresh the JWT so Supabase stops treating the account as anonymous.
 h = h.replace(
  "if(event==='PASSWORD_RECOVERY'){",
- "if((event==='SIGNED_IN'||event==='USER_UPDATED')&&session?.user?.user_metadata?.coram_member_password_pending===true&&session?.user?.email_confirmed_at){\n    window.setTimeout(async()=>{try{const refreshed=await supabase.auth.refreshSession();if(refreshed?.data?.session?.user)await loadAccount(refreshed.data.session.user);}catch(error){console.warn('Não foi possível atualizar a sessão após a confirmação do e-mail:',error);}},0);\n   }\n   if(event==='PASSWORD_RECOVERY'){"
+ "if((event==='SIGNED_IN'||event==='USER_UPDATED')&&session?.user?.user_metadata?.coram_member_password_pending===true&&session?.user?.email_confirmed_at){\n    window.setTimeout(async()=>{try{const refreshed=await supabase.auth.refreshSession();if(refreshed?.data?.session?.user)await loadAccount(refreshed.data.session.user);}catch(error){console.warn('Não foi possível atualizar a sessão após a confirmação do e-mail:',error);}},0);\n   }\n   if(event==='PASSWORD_RECOVERY'||window.coramPasswordRecoveryPending){"
 )
 # Explain that email linking is optional and protects the existing anonymous profile.
 h = h.replace(
@@ -562,7 +572,7 @@ if "showAccountProtectionPrompt();" not in h or "loadAccount(data.user,true)" no
  raise SystemExit("Validação do lembrete de proteção falhou.")
 
 # Build-time checks: the final app must expose both conversion and recovery paths.
-for token in ["member_login","member_link","member_finish","updateUser({email,data:metadata}","signInWithPassword({email,password})","resetPasswordForEmail(email"]:
+for token in ["member_login","member_link","member_finish","updateUser({email,data:metadata}","signInWithPassword({email,password})","resetPasswordForEmail(email","searchParams.set('flow','recovery')","window.coramPasswordRecoveryPending","O acesso só será liberado depois que você salvar a nova senha"]:
  if token not in h: raise SystemExit("Validação de recuperação de conta falhou: "+token)
 
 
