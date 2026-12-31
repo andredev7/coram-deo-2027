@@ -203,7 +203,7 @@ function keyVerseForDay(x){
         if is_curated:
             curated += 1
         else:
-            fallbacks.append(item.get("date"))
+            fallbacks.append((item.get("date"), item.get("ot"), item.get("nt")))
     if not html.count(marker_start) or not html.count(marker_end):
         raise SystemExit("A função final de versículo-chave não foi inserida.")
     if "Math.random" in html[html.index(marker_start):html.index(marker_end)]:
@@ -213,7 +213,7 @@ function keyVerseForDay(x){
         raise SystemExit("O primeiro dia deve destacar Gênesis 1:27.")
     print(f"Versículos validados: {len(data)}/365 dias; {curated} com referência curada e {len(fallbacks)} com seleção de segurança dentro da leitura.")
     print("Amostra: " + "; ".join(f"{d['date']}: {d['ot']} / {d['nt']}" for d in data[:3]))
-    print("Versículo do dia 1: Gênesis 1:27. A seleção acompanha o dia exibido e não usa sorteio.")
+    print("Versículo do dia 1: Gênesis 1:27. A seleção acompanha o dia exibido e não usa sorteio.")\n    for date, ot, nt in fallbacks:\n        print(f"FALLBACK {date} | AT: {ot} | NT: {nt}")
 
 if __name__ == "__main__":
     build()
