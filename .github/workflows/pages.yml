@@ -77,7 +77,6 @@ jobs:
           cp manifest.webmanifest supabase-config.js sw.js site/
           touch site/.nojekyll
 
-          set -x
           test -s site/index.html
           grep -q "signInAnonymously" site/index.html
           grep -q "signInWithPassword" site/index.html
@@ -100,7 +99,7 @@ jobs:
           grep -q "done.includes(cursor)" site/index.html
           grep -q "hero-subtitle-readable" site/index.html
           grep -q "pageshow" site/index.html
-          grep -q "adminInviteForm" site/index.html
+          ! grep -q "adminInviteForm" site/index.html
           grep -q "authForm.addEventListener" site/index.html
           test -s site/supabase-config.js
           test -s site/manifest.webmanifest
