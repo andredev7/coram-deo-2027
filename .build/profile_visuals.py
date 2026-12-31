@@ -872,11 +872,24 @@ if nav_old in h: h = h.replace(nav_old, nav_new, 1)
 # Add administrator-only photo removal action to each member card.
 remove_old = """const remove=!admin&&!self?'<button type="button" class="admin-danger" data-admin-remove="'+m.member_id+'">Remover</button>':'';
   return open+edit+remove+'</div></article>';"""
-remove_new = """const removeAvatar=!admin&&!self&&m.avatar_url?'<button type="button" class="admin-secondary" data-admin-remove-avatar="'+m.member_id+'">Remover foto</button>':'';
+remove_new = """const recover=m.can_recover&&!self?'<button type="button" class="admin-secondary" data-admin-recover="'+m.member_id+'">Recuperar acesso</button>':'';
+  const removeAvatar=!admin&&!self&&m.avatar_url?'<button type="button" class="admin-secondary" data-admin-remove-avatar="'+m.member_id+'">Remover foto</button>':'';
   const remove=!admin&&!self?'<button type="button" class="admin-danger" data-admin-remove="'+m.member_id+'">Remover</button>':'';
-  return open+edit+removeAvatar+remove+'</div></article>';"""
+  return open+edit+recover+removeAvatar+remove+'</div></article>';"""
 if remove_old in h:h=h.replace(remove_old,remove_new,1)
 elif "data-admin-remove-avatar" not in h:raise SystemExit("Ações dos membros não encontradas.")
+recover_handler = """host.querySelectorAll('[data-admin-recover]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const member=members.find(m=>m.member_id===btn.dataset.adminRecover);if(!member||!member.can_recover)return;
+  const email=prompt('Digite o novo e-mail do participante:');if(email===null)return;
+  const normalizedEmail=email.trim().toLowerCase();
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)){showAdminMessage('Digite um endereço de e-mail válido.','error');return;}
+  if(!confirm('Confirme que você verificou a identidade de '+member.full_name+'. O link será enviado para '+normalizedEmail+'. O perfil, as leituras e as medalhas serão preservados.'))return;
+  btn.disabled=true;btn.textContent='Enviando…';
+  try{await callAdmin('recover',{member_id:member.member_id,email:normalizedEmail});showAdminMessage('Link de recuperação enviado para '+normalizedEmail+'.');}
+  catch(error){showAdminMessage(error.message,'error');}
+  finally{await renderAdminMembers();}
+ }));
+ """
 handler = """host.querySelectorAll('[data-admin-remove]').forEach(btn=>btn.addEventListener('click',async()=>{"""
 photo_handler = """host.querySelectorAll('[data-admin-remove-avatar]').forEach(btn=>btn.addEventListener('click',async()=>{
   const member=members.find(m=>m.member_id===btn.dataset.adminRemoveAvatar);if(!member)return;
@@ -888,7 +901,9 @@ photo_handler = """host.querySelectorAll('[data-admin-remove-avatar]').forEach(b
  }));
  """
 if handler in h and "data-admin-remove-avatar" in h and photo_handler not in h:
-    h=h.replace(handler,photo_handler+handler,1)
+    h=h.replace(handler,recover_handler+photo_handler+handler,1)
+elif handler in h and "data-admin-recover" not in h:
+    h=h.replace(handler,recover_handler+handler,1)
 
 # Add a persistent plan editor to the administrator page.
 if 'id="adminPlanSave"' not in h:
