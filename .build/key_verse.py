@@ -75,7 +75,7 @@ CATALOG = {
 }
 
 EXTRA_CATALOG = {
-    "Êxodo": "7:5 8:19 9:16 11:7 22:22 25:8 28:2 29:45 30:22 36:5 37:1 38:8",
+    "Êxodo": "7:5 8:19 9:16 11:7 22:22 25:8 28:2 29:45 30:22 36:5 37:1 38:8 40:34",
     "Levítico": "1:4 2:13 3:16 4:20 5:5 6:13 7:37 9:24 12:7 13:46 14:7 15:31 17:11 18:5 21:8 22:31 23:22 25:18",
     "Números": "1:53 2:34 7:2 8:2 16:5 17:8 18:20 20:12 21:8 22:38 26:65 27:18 31:23 32:23 33:14 34:2 35:34",
     "Deuteronômio": "1:31 2:7 11:26 12:28 13:4 18:15 19:15 20:4 21:23 22:5 24:19 26:18 27:26 28:2 29:9",
@@ -236,6 +236,9 @@ function keyVerseForDay(x){
             curated += 1
         else:
             fallbacks.append((item.get("date"), item.get("ot"), item.get("nt")))
+    if fallbacks:
+        missing = "; ".join(f"{date}: {ot} / {nt}" for date, ot, nt in fallbacks)
+        raise SystemExit("Faltam versículos curados para o plano: " + missing)
     if not html.count(marker_start) or not html.count(marker_end):
         raise SystemExit("A função final de versículo-chave não foi inserida.")
     if "Math.random" in html[html.index(marker_start):html.index(marker_end)]:
@@ -243,11 +246,9 @@ function keyVerseForDay(x){
     first = choose(parse_reading(data[0]["ot"]))
     if first != (1, 27, True):
         raise SystemExit("O primeiro dia deve destacar Gênesis 1:27.")
-    print(f"Versículos validados: {len(data)}/365 dias; {curated} com referência curada e {len(fallbacks)} com seleção de segurança dentro da leitura.")
+    print(f"Versículos curados e validados: {curated}/365 dias. Nenhum dia usa seleção de segurança.")
     print("Amostra: " + "; ".join(f"{d['date']}: {d['ot']} / {d['nt']}" for d in data[:3]))
     print("Versículo do dia 1: Gênesis 1:27. A seleção acompanha o dia exibido e não usa sorteio.")
-    for date, ot, nt in fallbacks:
-        print(f"FALLBACK {date} | AT: {ot} | NT: {nt}")
 
 if __name__ == "__main__":
     build()
