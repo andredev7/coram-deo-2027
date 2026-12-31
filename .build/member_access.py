@@ -327,8 +327,10 @@ new_start = r"""async function startApp(){
     setAuthMode('member');showAuthGate();
    }
   });
-  const {data,error}=await supabase.auth.getSession();if(error)throw error;document.documentElement.classList.add('coram-auth-ready');
+  const {data,error}=await supabase.auth.getSession();if(error)throw error;
   if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member');showAuthGate();}
+  // Keep the auth gate hidden until the existing session and all account data are ready.
+  document.documentElement.classList.add('coram-auth-ready');
  }catch(error){
   const submit=$('authSubmit');if(submit)submit.disabled=true;
   document.documentElement.classList.add('coram-auth-ready');console.error('Falha ao iniciar Plano Bíblico Coram Deo:',error);
