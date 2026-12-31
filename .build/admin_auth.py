@@ -346,6 +346,8 @@ new_start = r"""async function startApp(){
   supabase.auth.onAuthStateChange((event,session)=>{
    if(event==='PASSWORD_RECOVERY'||window.coramPasswordRecoveryPending){
     window.coramPasswordRecoveryPending=true;currentUser=session?.user||currentUser;
+    const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete('flow');
+    window.history.replaceState({},document.title,cleanUrl.pathname+(cleanUrl.search?cleanUrl.search:'')+cleanUrl.hash);
     setAuthMode('finish_password');showAuthGate('Para recuperar seu acesso, crie e salve uma nova senha abaixo. Você ainda não entrou na conta.','success');
    }
    if(event==='SIGNED_OUT'){
