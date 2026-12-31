@@ -879,16 +879,16 @@ remove_new = """const recover=m.can_recover&&!self?'<button type="button" class=
 if remove_old in h:h=h.replace(remove_old,remove_new,1)
 elif "data-admin-remove-avatar" not in h:raise SystemExit("Ações dos membros não encontradas.")
 if "data-admin-remove-avatar" in h and "data-admin-recover" not in h:
-    h=h.replace("const removeAvatar=", "const recover=m.can_recover&&!self?'<button type=\\"button\\" class=\\"admin-secondary\\" data-admin-recover=\\"'+m.member_id+'\\">Recuperar acesso</button>':'';\n  const removeAvatar=", 1)
+    h=h.replace("const removeAvatar=", """const recover=m.can_recover&&!self?'<button type="button" class="admin-secondary" data-admin-recover="'+m.member_id+'">Recuperar acesso</button>':'';\n  const removeAvatar=""", 1)
     h=h.replace("return open+edit+removeAvatar+remove", "return open+edit+recover+removeAvatar+remove", 1)
 recover_handler = """host.querySelectorAll('[data-admin-recover]').forEach(btn=>btn.addEventListener('click',async()=>{
   const member=members.find(m=>m.member_id===btn.dataset.adminRecover);if(!member||!member.can_recover)return;
-  const email=prompt('Digite o novo e-mail do participante:');if(email===null)return;
+  const email=prompt('Peça ao próprio participante para digitar aqui o e-mail pessoal que deseja vincular à conta. Não digite o e-mail do administrador:');if(email===null)return;
   const normalizedEmail=email.trim().toLowerCase();
   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)){showAdminMessage('Digite um endereço de e-mail válido.','error');return;}
-  if(!confirm('Confirme que você verificou a identidade de '+member.full_name+'. O link será enviado para '+normalizedEmail+'. O perfil, as leituras e as medalhas serão preservados.'))return;
+  if(!confirm('O participante confirmou que este é o e-mail pessoal dele? O link de confirmação será enviado para '+normalizedEmail+'. Não use o e-mail do administrador. O perfil, as leituras e as medalhas serão preservados.'))return;
   btn.disabled=true;btn.textContent='Enviando…';
-  try{await callAdmin('recover',{member_id:member.member_id,email:normalizedEmail});showAdminMessage('Link de recuperação enviado para '+normalizedEmail+'.');}
+  try{await callAdmin('recover',{member_id:member.member_id,email:normalizedEmail});showAdminMessage('Enviamos a confirmação para '+normalizedEmail+'. Peça ao participante para abrir a mensagem e concluir a recuperação.');}
   catch(error){showAdminMessage(error.message,'error');}
   finally{await renderAdminMembers();}
  }));
