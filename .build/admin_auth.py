@@ -159,6 +159,7 @@ new_load = """async function loadAccount(user){
  done=(rows||[]).map(r=>r.reading_date);await refreshOwnBadges();
  $('name').value=currentProfile.full_name||'';
  $('accountEmail').textContent=(currentUser.email||'')+(currentProfile.is_admin?' · Administrador':'');
+ const logout=$('logoutBtn');if(logout)logout.style.display='block';
  const adminNav=$('adminNav');if(adminNav)adminNav.style.display=currentProfile.is_admin?'flex':'none';
  hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();
  if(currentProfile.is_admin)await renderAdminMembers();
