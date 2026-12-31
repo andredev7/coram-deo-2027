@@ -628,11 +628,11 @@ h = h.replace(
 )
 h = h.replace(
     "const {data,error}=await supabase.auth.getSession();if(error)throw error;",
-    "const {data,error}=await supabase.auth.getSession();if(error)throw error;document.documentElement.classList.add('coram-auth-ready');"
+    "const {data,error}=await supabase.auth.getSession();if(error)throw error;"
 )
 h = h.replace(
     "hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();",
-    "document.documentElement.classList.add('coram-auth-ready');hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();"
+    "hideAuthGate();renderHome();renderMonth();renderStats();await renderCommunity();"
 )
 h = h.replace(
     "console.error('Falha ao iniciar Plano Bíblico Coram Deo:',error);",
@@ -640,6 +640,14 @@ h = h.replace(
 )
 if "coram-auth-ready" not in h:
     raise SystemExit("Falha ao instalar proteção contra flash da tela de cadastro.")
+
+# Regression guard: keep the auth gate hidden until loadAccount finishes.
+startup = h.index("async function startApp(){")
+session_lookup = h.index("const {data,error}=await supabase.auth.getSession()", startup)
+account_lookup = h.index("if(data?.session?.user)await loadAccount(data.session.user)", session_lookup)
+ready_lookup = h.index("document.documentElement.classList.add('coram-auth-ready')", account_lookup)
+if not (startup < session_lookup < account_lookup < ready_lookup):
+    raise SystemExit("A tela de autenticação pode aparecer antes da conta estar pronta.")
 
 p.write_text(h, encoding="utf-8")
 print("Acesso por nome único + administrador preparado.")
