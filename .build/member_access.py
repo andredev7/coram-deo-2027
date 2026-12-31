@@ -492,7 +492,7 @@ async function authSubmit(e){
    showAuthMessage('O serviço de e-mail atingiu o limite temporário de envios. Aguarde um pouco antes de tentar novamente. Não clique várias vezes em “Enviar confirmação”. Se o aviso continuar, a igreja precisará configurar um serviço SMTP próprio no Supabase.','error');
   }else if(/email not confirmed/i.test(message)){
    showAuthMessage('Confirme seu e-mail antes de entrar.','error');
-  }else showAuthMessage(message,'error');
+  }else showAuthMessage(translateAuthError(err),'error');
  }finally{
   $('authSubmit').disabled=false;
   $('authSubmit').textContent=authMode==='member'?'Entrar no plano':authMode==='member_login'||authMode==='admin'?'Entrar':authMode==='member_link'?'Enviar confirmação':authMode==='member_finish'||authMode==='admin_finish'?'Salvar senha':'Criar acesso ADM';
@@ -509,7 +509,7 @@ final_reset = r"""async function requestPasswordReset(){
  const recoveryRedirect=new URL(window.location.pathname,window.location.origin);
  recoveryRedirect.searchParams.set('flow','recovery');
  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:recoveryRedirect.toString()});
- if(error)showAuthMessage(error.message,'error');
+ if(error)showAuthMessage(translateAuthError(error),'error');
  else showAuthMessage('Se houver uma conta vinculada a este e-mail, enviaremos um link para criar uma nova senha. O acesso só será liberado depois que você salvar a nova senha.','success');
 }
 """
@@ -591,6 +591,28 @@ if h.count(load_needle) != 1: raise SystemExit("Não encontrei o ponto único de
 h = h.replace(load_needle, load_needle + "\n  if(showProtectionPrompt&&user?.is_anonymous===true)showAccountProtectionPrompt();", 1)
 if "showAccountProtectionPrompt();" not in h or "loadAccount(data.user,true)" not in h:
  raise SystemExit("Validação do lembrete de proteção falhou.")
+
+auth_error_helper = r"""function translateAuthError(error){
+ const raw=String(error?.message||error||'').trim();
+ const code=String(error?.code||'').toLowerCase();
+ const rules=[
+  [/invalid login credentials|invalid credentials/i,'E-mail ou senha incorretos. Confira os dados e tente novamente.'],
+  [/email not confirmed/i,'Seu e-mail ainda não foi confirmado. Abra a mensagem enviada e confirme o endereço.'],
+  [/user already registered|email.*already.*registered|already exists/i,'Já existe uma conta cadastrada com esse e-mail.'],
+  [/password should be at least|weak password|password.*too short/i,'A senha precisa ter pelo menos 8 caracteres e ser mais difícil de adivinhar.'],
+  [/same password/i,'Escolha uma senha diferente da senha atual.'],
+  [/rate limit|too many requests/i,'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.'],
+  [/network|fetch failed|failed to fetch/i,'Não foi possível conectar ao serviço. Verifique sua internet e tente novamente.'],
+  [/expired|otp.*expired|token.*expired/i,'Este link expirou ou já foi utilizado. Solicite um novo e-mail.'],
+  [/invalid.*otp|otp.*invalid|token.*invalid/i,'Este link não é válido ou já foi utilizado. Solicite um novo e-mail.']
+ ];
+ for(const [pattern,message] of rules)if(pattern.test(raw))return message;
+ if(code==='over_email_send_rate_limit')return 'Muitos e-mails foram solicitados em pouco tempo. Aguarde e tente novamente.';
+ if(code==='weak_password')return 'A senha escolhida é muito fácil. Escolha outra com pelo menos 8 caracteres.';
+ return 'Não foi possível concluir a solicitação. Confira os dados e tente novamente.';
+}"""
+if "function translateAuthError(error)" not in h:
+ h = h.replace("function normalizeMemberName(value){", auth_error_helper + "\nfunction normalizeMemberName(value){", 1)
 
 # Build-time checks: the final app must expose both conversion and recovery paths.
 for token in ["member_login","member_link","member_finish","updateUser({email,data:metadata}","signInWithPassword({email,password})","resetPasswordForEmail(email","searchParams.set('flow','recovery')","window.coramPasswordRecoveryPending","O acesso só será liberado depois que você salvar a nova senha","function translateAuthError(error)"]:
