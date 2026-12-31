@@ -82,6 +82,8 @@ jobs:
           grep -q "signInWithPassword" site/index.html
           grep -q "function translateAuthError" site/index.html
           grep -q "PASSWORD_RECOVERY" site/index.html
+          grep -q "window.coramPasswordRecoveryPending||user?.user_metadata?.coram_password_pending===true" site/index.html
+          grep -q "is_anonymous===true&&!user?.email" site/index.html
           grep -q "recoveryHash.get.*type.*recovery" site/index.html
           grep -q "member_finish" site/index.html
           grep -q "O acesso só será liberado depois que você salvar a nova senha" site/index.html
