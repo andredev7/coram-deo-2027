@@ -80,6 +80,10 @@ jobs:
           test -s site/index.html
           grep -q "signInAnonymously" site/index.html
           grep -q "signInWithPassword" site/index.html
+          grep -q "function translateAuthError" site/index.html
+          grep -q "PASSWORD_RECOVERY" site/index.html
+          grep -q "finish_password" site/index.html
+          grep -q "O acesso só será liberado depois que você salvar a nova senha" site/index.html
           grep -q "Esse nome já está em uso" site/index.html
           grep -q "adminConnectBtn" site/index.html
           grep -q "admin-invite-member" site/index.html
