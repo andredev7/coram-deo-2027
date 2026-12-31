@@ -4,7 +4,7 @@ import sys
 path = Path(sys.argv[1])
 html = path.read_text(encoding="utf-8")
 
-card_anchor = '  <div class="admin-members-head">'
+card_anchor = '<div class="admin-member-list" id="adminMemberList">'
 card = """
   <div class="admin-invite-card" id="adminGrantCard" style="display:none">
     <h3>Conceder acesso administrativo</h3>
@@ -20,7 +20,7 @@ card = """
 """
 if html.count(card_anchor) != 1:
     raise SystemExit("Não foi possível localizar o ponto da lista de membros.")
-html = html.replace(card_anchor, card + card_anchor, 1)
+html = html.replace(card_anchor, card + "\\n  " + card_anchor, 1)
 
 load_anchor = "const adminNav=$('adminNav');if(adminNav)adminNav.style.display=currentProfile.is_admin?'flex':'none';"
 if html.count(load_anchor) != 1:
