@@ -133,7 +133,7 @@ new_load = """async function loadAccount(user){
  currentUser=user;
  if(user?.is_anonymous===true){
   const {data:oldProfile,error}=await supabase.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
-  if(error){showAuthGate('Não foi possível carregar seu perfil antigo: '+error.message,'error');return;}
+  if(error){showAuthGate('Não foi possível carregar seu perfil antigo. Atualize a página e tente novamente.','error');return;}
   $('authName').value=oldProfile?.full_name||user.user_metadata?.full_name||'';
   const pendingEmail=user.user_metadata?.coram_pending_email||user.new_email||'';
   $('authEmail').value=pendingEmail;
@@ -149,11 +149,11 @@ new_load = """async function loadAccount(user){
   return;
  }
  const {data:profile,error:profileError}=await supabase.from('profiles').select('id,full_name,created_at,is_admin').eq('id',user.id).maybeSingle();
- if(profileError){showAuthGate('Não foi possível carregar seu perfil: '+profileError.message,'error');return;}
+ if(profileError){showAuthGate('Não foi possível carregar seu perfil. Atualize a página e tente novamente.','error');return;}
  if(!profile){showAuthGate('Sua conta existe, mas o perfil não foi criado pelo banco. Entre em contato com o administrador.','error');return;}
  currentProfile=profile;
  const {data:rows,error}=await supabase.from('reading_completions').select('reading_date').eq('user_id',user.id).order('reading_date');
- if(error){showAuthGate('Não foi possível carregar seu progresso: '+error.message,'error');return;}
+ if(error){showAuthGate('Não foi possível carregar seu progresso. Atualize a página e tente novamente.','error');return;}
  done=(rows||[]).map(r=>r.reading_date);await refreshOwnBadges();
  $('name').value=currentProfile.full_name||'';
  $('accountEmail').textContent=(currentUser.email||'')+(currentProfile.is_admin?' · Administrador':'');
@@ -166,7 +166,28 @@ h, n = re.subn(r'async function loadAccount\(user\)\s*\{.*?(?=async function aut
 if n != 1:
     raise SystemExit('Não consegui substituir loadAccount().')
 
-new_auth = r"""async function authSubmit(e){
+new_auth = r"""
+function translateAuthError(error){
+ const raw=String(error?.message||error||'').trim();
+ const code=String(error?.code||'').toLowerCase();
+ const rules=[
+  [/invalid login credentials|invalid credentials/i,'E-mail ou senha incorretos. Confira os dados e tente novamente.'],
+  [/email not confirmed/i,'Seu e-mail ainda não foi confirmado. Abra a mensagem enviada e confirme o endereço.'],
+  [/user already registered|email.*already.*registered|already exists/i,'Já existe uma conta cadastrada com esse e-mail.'],
+  [/password should be at least|weak password|password.*too short/i,'A senha precisa ter pelo menos 8 caracteres e ser mais difícil de adivinhar.'],
+  [/same password/i,'Escolha uma senha diferente da senha atual.'],
+  [/rate limit|too many requests/i,'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.'],
+  [/network|fetch failed|failed to fetch/i,'Não foi possível conectar ao serviço. Verifique sua internet e tente novamente.'],
+  [/expired|otp.*expired|token.*expired/i,'Este link expirou ou já foi utilizado. Solicite um novo e-mail.'],
+  [/invalid.*otp|otp.*invalid|token.*invalid/i,'Este link não é válido ou já foi utilizado. Solicite um novo e-mail.']
+ ];
+ for(const [pattern,message] of rules)if(pattern.test(raw))return message;
+ if(code==='over_email_send_rate_limit')return 'Muitos e-mails foram solicitados em pouco tempo. Aguarde e tente novamente.';
+ if(code==='weak_password')return 'A senha escolhida é muito fácil. Escolha outra com pelo menos 8 caracteres.';
+ return 'Não foi possível concluir a solicitação. Confira os dados e tente novamente.';
+}
+
+async function authSubmit(e){
  e.preventDefault();if(busy)return;
  if(!supabase){showAuthMessage('O serviço de acesso ainda não está pronto. Atualize a página e tente novamente.','error');return;}
  const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,fullName=$('authName').value.trim();
@@ -211,7 +232,7 @@ new_auth = r"""async function authSubmit(e){
   if(/email_exists|already registered/i.test(message)&&authMode==='convert')showAuthMessage('Esse e-mail já pertence a outra conta. Seu perfil e suas leituras antigas continuam intactos neste navegador. Use outro e-mail para convertê-lo; não saia deste perfil antes de resolvermos a vinculação.','error');
   else if(/email not confirmed/i.test(message))showAuthMessage('Seu e-mail ainda não foi confirmado. Abra a mensagem enviada e clique no link de confirmação.','error');
   else if(/invalid login credentials/i.test(message))showAuthMessage('E-mail ou senha incorretos. Confira os dados ou use “Esqueci minha senha”.','error');
-  else showAuthMessage(message,'error');
+  else showAuthMessage(translateAuthError(err),'error');
  }finally{
   $('authSubmit').disabled=false;
   $('authSubmit').textContent=authMode==='signup'?'Criar minha conta':authMode==='convert'?'Enviar confirmação':authMode==='finish_password'?'Salvar senha':'Entrar';
@@ -223,8 +244,8 @@ async function requestPasswordReset(){
  const email=$('authEmail').value.trim().toLowerCase();
  if(!email){showAuthMessage('Digite seu e-mail no campo acima para receber o link de redefinição.','error');return;}
  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
- if(error)showAuthMessage(error.message,'error');
- else showAuthMessage('Enviamos um link para redefinir sua senha, se houver uma conta com esse endereço. Abra a mensagem e conclua a alteração.','success');
+ if(error)showAuthMessage(translateAuthError(error),'error');
+ else showAuthMessage('Se houver uma conta com esse e-mail, enviaremos uma mensagem com o link para criar uma nova senha. O acesso só será liberado depois que você salvar a nova senha.','success');
 }
 
 function showAdminMessage(message,type='success'){$('adminMessage').textContent=message;$('adminMessage').className='admin-message show '+type;}
@@ -239,7 +260,7 @@ async function renderAdminMembers(){
  const host=$('adminMemberList');if(!host)return;
  host.innerHTML='<div class="admin-empty">Carregando membros…</div>';
  let result;
- try{result=await callAdmin('list');}catch(error){host.innerHTML='<div class="admin-empty">Não foi possível carregar os membros: '+escapeHTML(error.message)+'</div>';return;}
+ try{result=await callAdmin('list');}catch(error){host.innerHTML='<div class="admin-empty">Não foi possível carregar os membros. Atualize a página e tente novamente.</div>';return;}
  const members=result?.members||[];$('adminMemberCount').textContent=members.length+' '+(members.length===1?'membro':'membros');
  if(!members.length){host.innerHTML='<div class="admin-empty">Nenhum membro cadastrado ainda.</div>';return;}
  host.innerHTML=members.map(m=>{
@@ -255,7 +276,7 @@ async function renderAdminMembers(){
   const next=prompt('Novo nome do membro:',member.full_name||'');if(next===null)return;
   const name=next.trim();if(name.length<2||name.length>70){showAdminMessage('O nome precisa ter entre 2 e 70 caracteres.','error');return;}
   try{await callAdmin('rename',{member_id:member.member_id,full_name:name});}
-  catch(error){showAdminMessage(error.message,'error');return;}
+  catch(error){showAdminMessage(translateAuthError(error),'error');return;}
   showAdminMessage('Nome atualizado com sucesso.');await renderAdminMembers();await renderCommunity();
  }));
  host.querySelectorAll('[data-admin-remove]').forEach(btn=>btn.addEventListener('click',async()=>{
@@ -275,7 +296,7 @@ async function inviteAdminMember(event){
  try{
   const data=await callAdmin('invite',{full_name,email});
   $('adminInviteForm').reset();showAdminMessage(data?.message||'Convite enviado por e-mail.');await renderAdminMembers();
- }catch(err){showAdminMessage(err?.message||'Não foi possível enviar o convite.','error');}
+ }catch(err){showAdminMessage(translateAuthError(err),'error');}
  finally{btn.disabled=false;btn.textContent='Enviar convite';}
 }
 """
@@ -306,20 +327,22 @@ new_start = r"""async function startApp(){
    if(!currentUser)return;
    const name=$('name').value.trim();if(name.length<2||name.length>70){alert('Informe um nome entre 2 e 70 caracteres.');return;}
    const {data,error}=await supabase.from('profiles').update({full_name:name}).eq('id',currentUser.id).select('id,full_name,created_at,is_admin').single();
-   if(error){alert('Não foi possível salvar seu perfil: '+error.message);return;}
+   if(error){alert('Não foi possível salvar seu perfil. Verifique sua conexão e tente novamente.');return;}
    currentProfile=data;renderStats();await renderCommunity();
    $('saveprofile').textContent='Perfil salvo ✓';setTimeout(()=>$('saveprofile').textContent='Salvar meu perfil',1800);
   };
-  $('logoutBtn').onclick=async()=>{if(!confirm('Deseja sair da sua conta neste aparelho?'))return;const {error}=await supabase.auth.signOut();if(error)alert('Não foi possível sair: '+error.message);};
+  $('logoutBtn').onclick=async()=>{if(!confirm('Deseja sair da sua conta neste aparelho?'))return;const {error}=await supabase.auth.signOut();if(error)alert(translateAuthError(error));};
   const config=window.CORAM_SUPABASE_CONFIG||{};
   if(!config.url||!config.anonKey)throw new Error('O serviço de acesso ainda não está configurado.');
   await window.CORAM_SUPABASE_SDK_READY;
   if(!window.coramSupabaseSDK?.createClient)throw new Error('A biblioteca de autenticação não foi carregada.');
   supabase=window.coramSupabaseSDK.createClient(config.url,config.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const recoveryHash=new URLSearchParams((window.location.hash||'').replace(/^#/,''));
+  if(recoveryHash.get('type')==='recovery'||new URLSearchParams(window.location.search).get('type')==='recovery')window.coramPasswordRecoveryPending=true;
   supabase.auth.onAuthStateChange((event,session)=>{
-   if(event==='PASSWORD_RECOVERY'){
+   if(event==='PASSWORD_RECOVERY'||window.coramPasswordRecoveryPending){
     window.coramPasswordRecoveryPending=true;currentUser=session?.user||currentUser;
-    setAuthMode('finish_password');showAuthGate('Defina uma nova senha para concluir a recuperação da sua conta.','success');
+    setAuthMode('finish_password');showAuthGate('Para recuperar seu acesso, crie e salve uma nova senha abaixo. Você ainda não entrou na conta.','success');
    }
    if(event==='SIGNED_OUT'){
     currentUser=null;currentProfile=null;done=[];earnedBadgeCodes=[];
