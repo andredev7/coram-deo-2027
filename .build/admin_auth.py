@@ -334,7 +334,39 @@ new_start = r"""async function startApp(){
    currentProfile=data;renderStats();await renderCommunity();
    $('saveprofile').textContent='Perfil salvo ✓';setTimeout(()=>$('saveprofile').textContent='Salvar meu perfil',1800);
   };
-  $('logoutBtn').onclick=async()=>{if(!confirm('Deseja sair da sua conta neste aparelho?'))return;const {error}=await supabase.auth.signOut();if(error)alert(translateAuthError(error));};
+  
+function closeLogoutDialog(){document.getElementById('coramLogoutDialog')?.remove();}
+function showLogoutDialog(){
+ closeLogoutDialog();
+ const linked=!!currentUser?.email&&currentUser?.is_anonymous!==true;
+ const dialog=document.createElement('div');
+ dialog.id='coramLogoutDialog';
+ dialog.className='coram-logout-backdrop';
+ dialog.innerHTML=linked
+  ? '<section class="coram-logout-card" role="dialog" aria-modal="true" aria-labelledby="coramLogoutTitle"><h3 id="coramLogoutTitle">Tem certeza que quer sair?</h3><p>Para voltar, toque em <strong>“Já tenho conta”</strong> e entre com seu e-mail e senha. Só o nome não funciona.</p><div class="coram-logout-actions"><button type="button" class="coram-logout-stay">Ficar no app</button><button type="button" class="coram-logout-confirm">Sair</button></div></section>'
+  : '<section class="coram-logout-card" role="dialog" aria-modal="true" aria-labelledby="coramLogoutTitle"><h3 id="coramLogoutTitle">Tem certeza que quer sair?</h3><p>Você ainda não vinculou um e-mail. Se sair, digitar só o seu nome não vai trazer sua conta de volta.</p><div class="coram-logout-actions coram-logout-unlinked"><button type="button" class="coram-logout-link">Vincular meu e-mail</button><button type="button" class="coram-logout-stay">Ficar no app</button><button type="button" class="coram-logout-confirm">Sair mesmo assim</button></div></section>';
+ document.body.appendChild(dialog);
+ dialog.querySelector('.coram-logout-stay').addEventListener('click',closeLogoutDialog);
+ dialog.addEventListener('click',event=>{if(event.target===dialog)closeLogoutDialog();});
+ dialog.querySelector('.coram-logout-confirm').addEventListener('click',async()=>{
+  const button=dialog.querySelector('.coram-logout-confirm');button.disabled=true;button.textContent='Saindo…';
+  const {error}=await supabase.auth.signOut();
+  if(error){closeLogoutDialog();alert(translateAuthError(error));}
+ });
+ const link=dialog.querySelector('.coram-logout-link');
+ if(link)link.addEventListener('click',()=>{
+  closeLogoutDialog();
+  $('authName').value=currentProfile?.full_name||'';
+  $('authEmail').value='';
+  setAuthMode('convert');
+  showAuthGate();
+ });
+ dialog.querySelector('.coram-logout-stay').focus();
+}
+const logoutDialogStyle=document.createElement('style');
+logoutDialogStyle.textContent='.coram-logout-backdrop{position:fixed;inset:0;z-index:10080;display:grid;place-items:center;padding:20px;background:rgba(24,17,18,.42);backdrop-filter:blur(3px);animation:coramLogoutFade .16s ease-out}.coram-logout-card{box-sizing:border-box;width:min(100%,360px);padding:22px 20px 18px;border:1px solid rgba(120,37,50,.12);border-radius:18px;background:#fffdfb;color:#33282a;box-shadow:0 18px 55px rgba(25,15,17,.2)}.coram-logout-card h3{margin:0 0 8px;color:#782532;font-size:17px;line-height:1.25}.coram-logout-card p{margin:0;color:#6f6464;font-size:13px;line-height:1.55}.coram-logout-actions{display:flex;flex-direction:column;gap:8px;margin-top:18px}.coram-logout-actions button{min-height:40px;border:0;border-radius:10px;padding:10px 14px;font:700 12px system-ui,sans-serif;cursor:pointer}.coram-logout-stay{background:#f1ece8;color:#49383a}.coram-logout-confirm{background:#782532;color:#fff}.coram-logout-unlinked .coram-logout-link{min-height:44px;background:#782532;color:#fff;font-size:13px}.coram-logout-unlinked .coram-logout-stay{order:2}.coram-logout-unlinked .coram-logout-confirm{order:3;min-height:30px;padding:5px;background:transparent;color:#8b7779;font-size:11px;text-decoration:underline}.coram-logout-actions button:focus-visible{outline:3px solid #d8ad61;outline-offset:2px}@keyframes coramLogoutFade{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.coram-logout-backdrop{animation:none}}';
+document.head.appendChild(logoutDialogStyle);
+\n$('logoutBtn').onclick=showLogoutDialog;
   const config=window.CORAM_SUPABASE_CONFIG||{};
   if(!config.url||!config.anonKey)throw new Error('O serviço de acesso ainda não está configurado.');
   await window.CORAM_SUPABASE_SDK_READY;
