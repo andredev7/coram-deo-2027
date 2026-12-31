@@ -60,10 +60,14 @@ jobs:
           for m in re.finditer(r".{0,180}(?:bible|scripture|chapter|passage|reading|cap[ií]tulo|livro).{0,220}", h, re.I):
               s=m.group(0).replace("\\n"," ")
               print(s[:420])
-          print("=== ANCHORS WITH HREF ===")
-          for m in re.finditer(r"<a\\b[^>]*>", h, re.I):
-              s=m.group(0)
-              if re.search(r"bible|scripture|chapter|passage|reading|href",s,re.I): print(s[:500])
+          print("=== KEY VERSE IMPLEMENTATION ===")
+          for pattern in ["Um versículo da leitura de hoje","Bíblia Online","versículo-chave","keyVerse","verseOfDay","Gênesis 1:1","random","Math.random","function renderHome","function renderToday"]:
+              print("\\n---",pattern,"---")
+              for m in list(re.finditer(re.escape(pattern),h,re.I))[:5]:
+                  print(h[max(0,m.start()-500):min(len(h),m.end()+900)].replace("\\n"," ")[:1500])
+          print("=== SCRIPT FUNCTION NAMES ===")
+          for m in re.finditer(r"function\\s+[A-Za-z_$][\\w$]*\\s*\\([^)]*\\)\\s*\\{",h):
+              if re.search(r"verse|today|home|plan|render|reading",m.group(0),re.I): print(m.group(0)[:250])
           PY
           python .build/admin_auth.py site/index.html
           python .build/member_access.py site/index.html
