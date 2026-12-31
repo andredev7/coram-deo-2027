@@ -61,12 +61,14 @@ jobs:
               s=m.group(0).replace("\\n"," ")
               print(s[:420])
           print("=== PLAN DATA SHAPE ===")
-          for pattern in [r"(?:const|let|var) DATA\\s*=",r"function get\\(",r"function parseReference\\(",r"function keyVerseForDay\\(",r"function renderHome\\(",r"function brazilTodayISO\\("]:
-              m=re.search(pattern,h)
-              print("\\n---",pattern,"---",m.start() if m else "missing")
-              if m: print(h[max(0,m.start()-250):min(len(h),m.start()+2600)].replace("\\n"," ")[:2800])
-          m=re.search(r"(?:const|let|var) DATA\\s*=\\s*\\[",h)
-          if m: print("\\n--- FIRST DATA ENTRIES ---\\n",h[m.start():m.start()+9000])
+          for pattern in ["const DATA","let DATA","var DATA","function get(","function parseReference(","function keyVerseForDay(","function renderHome(","function brazilTodayISO("]:
+              i=h.find(pattern)
+              print("\\n---",pattern,"---",i)
+              if i>=0: print(h[max(0,i-250):min(len(h),i+3000)].replace("\\n"," ")[:3200])
+          i=h.find("const DATA")
+          if i<0:i=h.find("let DATA")
+          if i<0:i=h.find("var DATA")
+          if i>=0: print("\\n--- FIRST DATA ENTRIES ---\\n",h[i:i+7500])
           PY
           python .build/admin_auth.py site/index.html
           python .build/member_access.py site/index.html
