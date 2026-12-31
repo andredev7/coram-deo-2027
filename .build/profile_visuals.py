@@ -967,7 +967,7 @@ const adminPlanEditorReady = (() => {
 </script>"""
     h=h.replace("</body>",script+"\n</body>",1)
 
-for token in ["reading_plan_overrides","data-admin-remove-avatar","adminPlanSave","accessibilityVoice","Configurações de acessibilidade","naturalScore"]:
+for token in ["reading_plan_overrides","data-admin-remove-avatar","data-admin-recover","adminPlanSave","accessibilityVoice","Configurações de acessibilidade","naturalScore"]:
     if token not in h:raise SystemExit("Validação de integração falhou: "+token)
 p.write_text(h,encoding="utf-8")
 print("Ajustes mobile, configurações de acessibilidade, voz e administração integrados.")
