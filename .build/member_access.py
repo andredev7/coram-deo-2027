@@ -344,7 +344,7 @@ if n != 1:
 # Recovery for member accounts: convert the current anonymous account in place.
 h = h.replace(
     '<button class="auth-switch" id="authSwitch" type="button">Acesso administrativo</button>',
-    '<button class="auth-switch" id="authSwitch" type="button">Acesso administrativo</button>\n    <button class="auth-forgot" id="authMemberLogin" type="button">Já tenho uma conta? Entrar com e-mail</button>'
+    '<button class="auth-switch" id="authSwitch" type="button">Acesso administrativo</button>\n    <button class="auth-forgot" id="authMemberLogin" type="button">Já tenho conta</button>'
 )
 h = h.replace(
     'Vincular este perfil ao acesso ADM',
