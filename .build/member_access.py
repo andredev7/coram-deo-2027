@@ -229,9 +229,22 @@ async function renderAdminMembers(){
   const joined=m.created_at?new Date(m.created_at).toLocaleDateString('pt-BR'):'—';
   const open='<article class="admin-member"><div><strong>'+escapeHTML(m.full_name||'Membro')+'</strong><p>'+(m.email?escapeHTML(m.email):(admin?'Acesso administrativo':'Acesso pelo nome'))+'</p><small>'+days+' '+(days===1?'dia concluído':'dias concluídos')+' · cadastro em '+joined+(admin?' · Administrador':'')+(self?' · Você':'')+'</small></div><div class="admin-member-actions">';
   const edit='<button type="button" class="admin-secondary" data-admin-edit="'+m.member_id+'" '+(admin&&!self?'disabled':'')+'>Editar nome</button>';
+  const recover=m.can_recover&&!self?'<button type="button" class="admin-secondary" data-admin-recover="'+m.member_id+'">Recuperar acesso</button>':'';
   const remove=!admin&&!self?'<button type="button" class="admin-danger" data-admin-remove="'+m.member_id+'">Remover</button>':'';
-  return open+edit+remove+'</div></article>';
+  return open+edit+recover+remove+'</div></article>';
  }).join('');
+ host.querySelectorAll('[data-admin-recover]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const member=members.find(m=>m.member_id===btn.dataset.adminRecover);if(!member||!member.can_recover)return;
+  const email=prompt('Digite o novo e-mail do participante:');if(email===null)return;
+  const normalizedEmail=email.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)){showAdminMessage('Digite um endereço de e-mail válido.','error');return;}
+  const confirmed=confirm('Confirme que você verificou a identidade de '+member.full_name+'. O link de recuperação será enviado para '+normalizedEmail+'. O perfil, as leituras e as medalhas serão preservados.');
+  if(!confirmed)return;
+  btn.disabled=true;btn.textContent='Enviando…';
+  try{await callAdmin('recover',{member_id:member.member_id,email:normalizedEmail});showAdminMessage('Link de recuperação enviado para '+normalizedEmail+'. O participante poderá criar uma senha e acessar a conta original.');}
+  catch(error){showAdminMessage(error.message,'error');}
+  finally{btn.disabled=false;btn.textContent='Recuperar acesso';await renderAdminMembers();}
+ }));
  host.querySelectorAll('[data-admin-edit]').forEach(btn=>btn.addEventListener('click',async()=>{
   const member=members.find(m=>m.member_id===btn.dataset.adminEdit);if(!member)return;
   const next=prompt('Novo nome do membro:',member.full_name||'');if(next===null)return;
