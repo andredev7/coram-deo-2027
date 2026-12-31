@@ -243,7 +243,8 @@ async function authSubmit(e){
 async function requestPasswordReset(){
  const email=$('authEmail').value.trim().toLowerCase();
  if(!email){showAuthMessage('Digite seu e-mail no campo acima para receber o link de redefinição.','error');return;}
- const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+ const recoveryRedirect=new URL(window.location.pathname,window.location.origin);recoveryRedirect.searchParams.set('flow','recovery');
+ const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:recoveryRedirect.toString()});
  if(error)showAuthMessage(translateAuthError(error),'error');
  else showAuthMessage('Se houver uma conta com esse e-mail, enviaremos uma mensagem com o link para criar uma nova senha. O acesso só será liberado depois que você salvar a nova senha.','success');
 }
@@ -338,7 +339,8 @@ new_start = r"""async function startApp(){
   if(!window.coramSupabaseSDK?.createClient)throw new Error('A biblioteca de autenticação não foi carregada.');
   supabase=window.coramSupabaseSDK.createClient(config.url,config.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const recoveryHash=new URLSearchParams((window.location.hash||'').replace(/^#/,''));
-  if(recoveryHash.get('type')==='recovery'||new URLSearchParams(window.location.search).get('type')==='recovery')window.coramPasswordRecoveryPending=true;
+  const recoveryQuery=new URLSearchParams(window.location.search);
+  if(recoveryHash.get('type')==='recovery'||recoveryQuery.get('type')==='recovery'||recoveryQuery.get('flow')==='recovery')window.coramPasswordRecoveryPending=true;
   supabase.auth.onAuthStateChange((event,session)=>{
    if(event==='PASSWORD_RECOVERY'||window.coramPasswordRecoveryPending){
     window.coramPasswordRecoveryPending=true;currentUser=session?.user||currentUser;
