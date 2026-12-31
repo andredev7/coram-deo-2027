@@ -506,9 +506,8 @@ if n != 1: raise SystemExit("Não consegui instalar o fluxo de vinculação e lo
 final_reset = r"""async function requestPasswordReset(){
  const email=$('authEmail').value.trim().toLowerCase();
  if(!email){showAuthMessage('Digite o e-mail vinculado à sua conta.','error');return;}
- const recoveryRedirect=new URL(window.location.pathname,window.location.origin);
- recoveryRedirect.searchParams.set('flow','recovery');
- const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:recoveryRedirect.toString()});
+ const recoveryRedirect=window.location.origin+window.location.pathname;
+ const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:recoveryRedirect});
  if(error)showAuthMessage(translateAuthError(error),'error');
  else showAuthMessage('Se houver uma conta vinculada a este e-mail, enviaremos um link para criar uma nova senha. O acesso só será liberado depois que você salvar a nova senha.','success');
 }
@@ -615,7 +614,7 @@ if "function translateAuthError(error)" not in h:
  h = h.replace("function normalizeMemberName(value){", auth_error_helper + "\nfunction normalizeMemberName(value){", 1)
 
 # Build-time checks: the final app must expose both conversion and recovery paths.
-for token in ["member_login","member_link","member_finish","updateUser({email,data:metadata}","signInWithPassword({email,password})","resetPasswordForEmail(email","searchParams.set('flow','recovery')","window.coramPasswordRecoveryPending","O acesso só será liberado depois que você salvar a nova senha","function translateAuthError(error)"]:
+for token in ["member_login","member_link","member_finish","updateUser({email,data:metadata}","signInWithPassword({email,password})","resetPasswordForEmail(email","recoveryHash.get('type')==='recovery'","window.coramPasswordRecoveryPending","O acesso só será liberado depois que você salvar a nova senha","function translateAuthError(error)"]:
  if token not in h: raise SystemExit("Validação de recuperação de conta falhou: "+token)
 
 
