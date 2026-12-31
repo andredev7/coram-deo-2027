@@ -213,7 +213,9 @@ function keyVerseForDay(x){
         raise SystemExit("O primeiro dia deve destacar Gênesis 1:27.")
     print(f"Versículos validados: {len(data)}/365 dias; {curated} com referência curada e {len(fallbacks)} com seleção de segurança dentro da leitura.")
     print("Amostra: " + "; ".join(f"{d['date']}: {d['ot']} / {d['nt']}" for d in data[:3]))
-    print("Versículo do dia 1: Gênesis 1:27. A seleção acompanha o dia exibido e não usa sorteio.")\n    for date, ot, nt in fallbacks:\n        print(f"FALLBACK {date} | AT: {ot} | NT: {nt}")
+    print("Versículo do dia 1: Gênesis 1:27. A seleção acompanha o dia exibido e não usa sorteio.")
+    for date, ot, nt in fallbacks:
+        print(f"FALLBACK {date} | AT: {ot} | NT: {nt}")
 
 if __name__ == "__main__":
     build()
