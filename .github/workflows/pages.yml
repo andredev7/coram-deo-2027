@@ -116,10 +116,11 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           html = Path("site/index.html").read_text(encoding="utf-8")
-          start = html.index("const {data,error}=await supabase.auth.getSession()")
-          account = html.index("await loadAccount(data.session.user)", start)
-          ready = html.index("document.documentElement.classList.add('coram-auth-ready')", start)
-          if ready <= account:
+          startup = html.index("async function startApp(){")
+          start = html.index("const {data,error}=await supabase.auth.getSession()", startup)
+          account = html.index("if(data?.session?.user)await loadAccount(data.session.user)", start)
+          ready = html.index("document.documentElement.classList.add('coram-auth-ready')", account)
+          if not (startup < start < account < ready):
               raise SystemExit("Auth gate can appear before the saved account is loaded.")
           print("Inicialização sem flash da tela de cadastro validada.")
           PY
