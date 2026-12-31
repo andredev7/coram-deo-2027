@@ -89,6 +89,8 @@ jobs:
           grep -q "adminConnectBtn" site/index.html
           grep -q "admin-invite-member" site/index.html
           grep -q "m.email?escapeHTML(m.email)" site/index.html
+          grep -q "data-admin-recover" site/index.html
+          grep -q "Recuperar acesso" site/index.html
           grep -q "coram-avatars" site/index.html
           grep -q "avatar_url" site/index.html
           grep -q "medal-tier-365" site/index.html
