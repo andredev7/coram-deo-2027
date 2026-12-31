@@ -8,7 +8,7 @@ card_anchor = '<div class="admin-member-list" id="adminMemberList">'
 card = """
   <div class="admin-invite-card" id="adminGrantCard" style="display:none">
     <h3>Conceder acesso administrativo</h3>
-    <p>Somente sua conta principal pode autorizar outra pessoa a acessar o painel. O acesso será ativado após a confirmação do e-mail.</p>
+    <p>Somente a conta principal pode autorizar outra pessoa a acessar o painel. O acesso será ativado após a confirmação do e-mail.</p>
     <form class="admin-invite-form" id="adminGrantForm">
       <div class="admin-field" style="grid-column:1 / -1">
         <label for="adminGrantEmail">E-mail da pessoa</label>
@@ -19,52 +19,39 @@ card = """
   </div>
 """
 if html.count(card_anchor) != 1:
-    raise SystemExit("Não foi possível localizar o ponto da lista de membros.")
+    raise SystemExit("Falha: o local da lista de membros não foi encontrado de forma única.")
 html = html.replace(card_anchor, card + "\n  " + card_anchor, 1)
 
 render_anchor = "async function renderAdminMembers(){"
 if html.count(render_anchor) != 1:
-    raise SystemExit("Não foi possível localizar a função que renderiza os membros.")
-html = html.replace(
-    render_anchor,
-    render_anchor + "\\n const adminGrantCard=$('adminGrantCard');if(adminGrantCard)adminGrantCard.style.display=currentUser?.id==='49e0e20a-f641-4980-9903-8a459f443910'?'block':'none';",
-    1
-)
+    raise SystemExit("Falha: a função de renderização dos membros não foi encontrada de forma única.")
 
-handler_anchor = "async function inviteAdminMember(event){"
-handler = """
-async function grantAdminAccess(event){
- event.preventDefault();
- if(currentUser?.id!=='49e0e20a-f641-4980-9903-8a459f443910')return;
- const email=$('adminGrantEmail').value.trim().toLowerCase();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254){showAdminMessage('Informe um endereço de e-mail válido.','error');return;}
- const btn=$('adminGrantSubmit');btn.disabled=true;btn.textContent='Concedendo…';
- try{
-  const data=await callAdmin('grant_admin',{email});
-  $('adminGrantForm').reset();
-  showAdminMessage(data?.message||'Autorização administrativa registrada.');
-  await renderAdminMembers();
- }catch(error){showAdminMessage(translateAuthError(error),'error');}
- finally{btn.disabled=false;btn.textContent='Conceder acesso administrativo';}
-}
-
+render_prefix = """async function renderAdminMembers(){
+ const adminGrantCard=$('adminGrantCard');
+ if(adminGrantCard)adminGrantCard.style.display=currentUser?.id==='49e0e20a-f641-4980-9903-8a459f443910'?'block':'none';
+ const grantForm=$('adminGrantForm');
+ if(grantForm)grantForm.onsubmit=async function(event){
+  event.preventDefault();
+  if(currentUser?.id!=='49e0e20a-f641-4980-9903-8a459f443910')return;
+  const email=$('adminGrantEmail').value.trim().toLowerCase();
+  if(email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+   showAdminMessage('Informe um endereço de e-mail válido.','error');return;
+  }
+  const btn=$('adminGrantSubmit');btn.disabled=true;btn.textContent='Concedendo…';
+  try{
+   const data=await callAdmin('grant_admin',{email});
+   grantForm.reset();
+   showAdminMessage(data?.message||'Autorização administrativa registrada.');
+   await renderAdminMembers();
+  }catch(error){showAdminMessage(translateAuthError(error),'error');}
+  finally{btn.disabled=false;btn.textContent='Conceder acesso administrativo';}
+ };
 """
-if html.count(handler_anchor) != 1:
-    raise SystemExit("Não foi possível localizar os handlers administrativos.")
-html = html.replace(handler_anchor, handler + handler_anchor, 1)
+html = html.replace(render_anchor, render_prefix, 1)
 
-listener = "$('adminInviteForm').addEventListener('submit',inviteAdminMember);"
-if html.count(listener) != 1:
-    raise SystemExit("Não foi possível localizar os eventos do painel.")
-html = html.replace(listener, listener + "\n  $('adminGrantForm').addEventListener('submit',grantAdminAccess);", 1)
-
-signout = "const adminNav=$('adminNav');if(adminNav)adminNav.style.display='none';"
-if signout in html:
-    html = html.replace(signout, signout + "\n    const adminGrantCard=$('adminGrantCard');if(adminGrantCard)adminGrantCard.style.display='none';", 1)
-
-for token in ['id="adminGrantForm"', "callAdmin('grant_admin',{email})", "grantAdminAccess(event)"]:
+for token in ['id="adminGrantForm"', "callAdmin('grant_admin',{email})", "grantForm.onsubmit=async function(event)", "currentUser?.id!=='49e0e20a-f641-4980-9903-8a459f443910'"]:
     if token not in html:
-        raise SystemExit("Validação falhou: " + token)
+        raise SystemExit("Falha na validação da interface: " + token)
 
 path.write_text(html, encoding="utf-8")
-print("Controle de concessão administrativa instalado.")
+print("Controle de concessão administrativa integrado ao painel.")
