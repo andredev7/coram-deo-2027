@@ -28,6 +28,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          set -x
           mkdir -p site/assets
 
           # Vendor the official Supabase UMD build so browser login never depends on a public CDN.
