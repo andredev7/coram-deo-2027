@@ -20,14 +20,14 @@ card = """
 """
 if html.count(card_anchor) != 1:
     raise SystemExit("Não foi possível localizar o ponto da lista de membros.")
-html = html.replace(card_anchor, card + "\\n  " + card_anchor, 1)
+html = html.replace(card_anchor, card + "\n  " + card_anchor, 1)
 
 load_anchor = "if(currentProfile.is_admin)await renderAdminMembers();"
 if html.count(load_anchor) != 1:
     raise SystemExit("Não foi possível localizar o carregamento da área administrativa.")
 html = html.replace(
     load_anchor,
-    "const adminGrantCard=$('adminGrantCard');if(adminGrantCard)adminGrantCard.style.display=user.id==='49e0e20a-f641-4980-9903-8a459f443910'?'block':'none';\\n " + load_anchor,
+    "const adminGrantCard=$('adminGrantCard');if(adminGrantCard)adminGrantCard.style.display=user.id==='49e0e20a-f641-4980-9903-8a459f443910'?'block':'none';\n " + load_anchor,
     1
 )
 
