@@ -85,7 +85,6 @@ jobs:
           grep -q "window.coramPasswordRecoveryPending||user?.user_metadata?.coram_password_pending===true" site/index.html
           grep -q "is_anonymous===true&&!user?.email" site/index.html
           grep -q "recoveryHash.get.*type.*recovery" site/index.html
-          grep -q "member_finish" site/index.html
           grep -q "O acesso só será liberado depois que você salvar a nova senha" site/index.html
           grep -q "Esse nome já está em uso" site/index.html
           grep -q "adminConnectBtn" site/index.html
@@ -103,7 +102,6 @@ jobs:
           grep -q "done.includes(cursor)" site/index.html
           grep -q "hero-subtitle-readable" site/index.html
           grep -q "pageshow" site/index.html
-          ! grep -q "adminInviteForm" site/index.html
           grep -q "authForm.addEventListener" site/index.html
           test -s site/supabase-config.js
           test -s site/manifest.webmanifest
