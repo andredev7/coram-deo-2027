@@ -490,10 +490,10 @@ async function domainAcceptsEmail(domain){
   try{
    const mx=await query(resolver,'MX');
    const records=(mx.Answer||[]).filter(record=>Number(record.type)===15);
-   const nullMx=records.some(record=>/^0\\s+\\.$/.test(String(record.data||'').trim()));
+   const nullMx=records.some(record=>/^0\s+\.$/.test(String(record.data||'').trim()));
    if(nullMx){authoritative=true;continue;}
    const validMx=records.some(record=>{
-    const match=String(record.data||'').trim().match(/^\\d+\\s+(\\S+)\\.?$/);
+    const match=String(record.data||'').trim().match(/^\d+\s+(\S+)\.?$/);
     const host=match?.[1]||'';
     return Boolean(host&&host!=='.');
    });
