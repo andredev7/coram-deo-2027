@@ -150,7 +150,8 @@ jobs:
           grep -q 'id="authMemberLogin"' site/index.html
           grep -q "Confirme seu e-mail" site/index.html
           grep -q "Não tente entrar ainda" site/index.html
-          grep -q "Após confirmar, volte ao aplicativo" site/index.html
+          grep -q "sua conta será ativada automaticamente" site/index.html
+          ! grep -q "use “Já tenho conta” para entrar" site/index.html
           grep -q 'id="authMemberSignup"' site/index.html
           grep -q "setAuthMode('member_login')" site/index.html
           grep -Fq "authMemberLogin');if(memberLoginButton)memberLoginButton.addEventListener('click',()=>setAuthMode('member_login'));" site/index.html
