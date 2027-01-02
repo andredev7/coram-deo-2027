@@ -526,7 +526,8 @@ if(authMode==='member_link'||authMode==='member_signup'){
     try{if(error.context&&typeof error.context.json==='function')details=await error.context.json();}catch(_){}
     if(details.code==='EMAIL_ALREADY_REGISTERED')throw new Error('EMAIL_ALREADY_REGISTERED');
     if(details.code==='EMAIL_CONFIRMATION_PENDING')throw new Error('EMAIL_CONFIRMATION_PENDING');
-    if(details.code==='INVALID_EMAIL'||details.code==='INVALID_EMAIL_DOMAIN')throw new Error('INVALID_EMAIL');
+    if(details.code==='INVALID_EMAIL')throw new Error('INVALID_EMAIL');
+    if(details.code==='INVALID_EMAIL_DOMAIN')throw new Error('INVALID_EMAIL_DOMAIN');
     if(details.code==='EMAIL_DOMAIN_CHECK_UNAVAILABLE')throw new Error('EMAIL_DOMAIN_CHECK_UNAVAILABLE');
     throw new Error(details.error||error.message||'Não foi possível iniciar o cadastro.');
    }
@@ -598,6 +599,8 @@ if(authMode==='member_link'||authMode==='member_signup'){
    showAuthMessage('Já existe um cadastro aguardando confirmação para esse e-mail. Confira sua caixa de entrada e a pasta Spam. Nenhum novo e-mail foi enviado.','error');
   }else if(message==='INVALID_EMAIL'){
    showAuthMessage('E-mail inválido. Confira o endereço digitado. Nenhum e-mail foi enviado.','error');
+  }else if(message==='INVALID_EMAIL_DOMAIN'){
+   showAuthMessage('Esse domínio não recebe e-mails. Confira se o endereço foi digitado corretamente. Nenhum e-mail foi enviado.','error');
   }else if(message==='EMAIL_DOMAIN_CHECK_UNAVAILABLE'){
    showAuthMessage('Não foi possível validar o domínio agora. Nenhum e-mail foi enviado. Tente novamente.','error');
   }else if(/invalid login credentials|invalid email or password|invalid credentials/i.test(message)){
