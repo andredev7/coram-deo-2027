@@ -160,7 +160,7 @@ async function authSubmit(e){
  if(emailRequired&&!isValidEmailAddress(email)){
   showAuthMessage('Digite um e-mail válido, como nome@dominio.com. Confira se não há espaços ou erros de digitação.','error');return;
  }
- if(authMode==='member'){
+ if(['member','member_signup'].includes(authMode)){
   if(fullName.length<2||fullName.length>70){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
   if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
  }
@@ -500,10 +500,10 @@ async function authSubmit(e){
   if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
  }
   if(['member_signup','member_login','member_link','admin','admin_signup'].includes(authMode)&&!isValidEmailAddress(email)){showAuthMessage('Digite um e-mail válido. Confira o formato, os espaços e o domínio. Exemplo: nome@dominio.com.','error');return;}
-if(authMode==='member_link'){
+if(authMode==='member_link'||authMode==='member_signup'){
  const domain=email.split('@')[1];
  try{
-  if(!await domainAcceptsEmail(domain)){showAuthMessage('Esse domínio não recebe e-mails. Confira o endereço — por exemplo, use @gmail.com em vez de @gmail.co. Nenhuma confirmação foi enviada.','error');return;}
+  if(!await domainAcceptsEmail(domain)){showAuthMessage('Esse domínio não recebe e-mails. Confira o endereço e tente novamente. Nenhuma confirmação foi enviada.','error');return;}
  }catch(_){
   showAuthMessage('Não foi possível verificar se esse domínio recebe e-mails. Confira sua conexão e tente novamente. Nenhuma confirmação foi enviada.','error');return;
  }
