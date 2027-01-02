@@ -328,7 +328,7 @@ new_start = r"""async function startApp(){
    currentProfile=data;$('name').value=data.full_name;renderStats();await renderCommunity();
    saveProfile.textContent='Perfil salvo ✓';setTimeout(()=>saveProfile.textContent='Salvar meu perfil',1800);
   };
-  setAuthMode('member');
+  setAuthMode('member_signup');
   const config=window.CORAM_SUPABASE_CONFIG||{};
   if(!config.url||!config.anonKey)throw new Error('O serviço de acesso ainda não está configurado.');
   await window.CORAM_SUPABASE_SDK_READY;
@@ -345,11 +345,11 @@ new_start = r"""async function startApp(){
    if(event==='SIGNED_OUT'){
     currentUser=null;currentProfile=null;done=[];earnedBadgeCodes=[];
     const adminNav=$('adminNav');if(adminNav)adminNav.style.display='none';
-    setAuthMode('member');showAuthGate();
+    setAuthMode('member_signup');showAuthGate();
    }
   });
   const {data,error}=await supabase.auth.getSession();if(error)throw error;
-  if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member');showAuthGate();}
+  if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member_signup');showAuthGate();}
   // Keep the auth gate hidden until the existing session and all account data are ready.
   document.documentElement.classList.add('coram-auth-ready');
  }catch(error){
@@ -609,8 +609,8 @@ h = h.replace(
  "setAuthMode(session?.user?.user_metadata?.coram_password_pending===true?'admin_finish':'member_finish');showAuthGate('Defina uma nova senha para recuperar o acesso à sua conta.','success');"
 )
 h = h.replace(
- "if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member');showAuthGate();}",
- "if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member');showAuthGate();}"
+ "if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member_signup');showAuthGate();}",
+ "if(data?.session?.user)await loadAccount(data.session.user);else{setAuthMode('member_signup');showAuthGate();}"
 )
 # After email confirmation, refresh the JWT so Supabase stops treating the account as anonymous.
 h = h.replace(
