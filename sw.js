@@ -1,4 +1,4 @@
-const CACHE='plano-biblico-coram-deo-2027-shell-v26';
+const CACHE='plano-biblico-coram-deo-2027-shell-v27';
 const APP_BASE=self.location.pathname.replace(/sw\.js$/, '');
 const SHELL=['./','./index.html','./manifest.webmanifest','./supabase-config.js','./assets/supabase.js','./assets/coram-deo-logo.webp','./assets/icon-192.png','./assets/icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
