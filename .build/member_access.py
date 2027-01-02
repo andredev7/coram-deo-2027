@@ -21,12 +21,11 @@ auth = """<style>html:not(.coram-auth-ready) #authGate{display:none!important}</
       <div id="authPasswordConfirmWrap" style="display:none"><label for="authPasswordConfirm">Confirmar senha</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Digite a senha novamente"></div>
       <button class="auth-action" id="authSubmit" type="submit" disabled>Carregando acesso…</button>
     </form>
-    <button class="auth-switch" id="authSwitch" type="button">Acesso administrativo</button>
     <button class="auth-forgot" id="authMemberSignup" type="button">Ainda não tenho conta · Criar cadastro</button>
     <button class="auth-forgot" id="authFirstAdmin" type="button" style="display:none">Primeiro acesso ADM? Criar acesso</button>
     <button class="auth-forgot" id="authForgot" type="button" style="display:none">Esqueci minha senha</button>
     <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-    <div class="install-note">Os nomes são exclusivos: se alguém já estiver usando um nome, será necessário escolher outro. Seu perfil e seu progresso ficam salvos neste navegador.</div>
+    <div class="install-note">Já tem uma conta? Entre com o e-mail e a senha cadastrados. O acesso administrativo também funciona por essa opção.</div>
   </div>
 </div>
 
@@ -73,8 +72,6 @@ new_mode = """function setAuthMode(mode='member_signup'){
  $('authEmailWrap').style.display=showEmail?'block':'none';$('authEmail').required=showEmail;$('authEmail').readOnly=false;
  $('authPasswordWrap').style.display=showPassword?'block':'none';$('authPassword').required=showPassword;
  $('authSubmit').textContent=member?'Entrar no plano':link?'Enviar confirmação':finish?'Salvar senha':signup?'Criar acesso ADM':'Entrar como ADM';
- $('authSwitch').style.display=(member||admin||signup)?'block':'none';
- $('authSwitch').textContent=member?'Acesso administrativo':signup?'Voltar para login ADM':'Entrar como membro';
  const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.style.display='none';
  $('authForgot').style.display=admin?'block':'none';
  $('authPassword').autocomplete=signup||finish?'new-password':'current-password';
@@ -298,7 +295,6 @@ new_start = r"""async function startApp(){
     setAuthMode('member_signup');
    });
   }
-  const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':authMode==='admin_signup'?'admin':'member'));
   const memberSignupButton=$('authMemberSignup');if(memberSignupButton)memberSignupButton.addEventListener('click',()=>setAuthMode('member_signup'));
   const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.addEventListener('click',()=>setAuthMode('admin_signup'));
   const forgot=$('authForgot');if(forgot)forgot.addEventListener('click',requestPasswordReset);
