@@ -63,7 +63,7 @@ if '</style>' not in h:
     raise SystemExit("Não encontrei o fechamento do CSS.")
 h = h.replace('</style>', css + '\n</style>', 1)
 
-new_mode = """function setAuthMode(mode='member_signup'):
+new_mode = """function setAuthMode(mode='member_signup'){
  authMode=mode;hideAuthMessage();
  const member=mode==='member',admin=mode==='admin',signup=mode==='admin_signup',link=mode==='admin_link',finish=mode==='admin_finish';
  const showName=member,showEmail=admin||signup||link,showPassword=admin||signup||finish;
@@ -378,7 +378,7 @@ h = h.replace(
     'Entre com seu nome para começar. No seu perfil, você pode vincular um e-mail e criar uma senha para recuperar suas leituras em outro aparelho.'
 )
 
-final_mode = r"""function setAuthMode(mode='member_signup'):
+final_mode = r"""function setAuthMode(mode='member_signup'){
  authMode=mode;hideAuthMessage();
  const member=mode==='member',signup=mode==='member_signup',memberLogin=mode==='member_login',memberLink=mode==='member_link';
  const admin=mode==='admin',adminSignup=mode==='admin_signup';
