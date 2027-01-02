@@ -149,7 +149,7 @@ jobs:
           grep -q "authForm.addEventListener" site/index.html
           grep -q 'id="authMemberLogin"' site/index.html
           grep -q "Confirme seu e-mail" site/index.html
-          grep -q "Não tente entrar ainda" site/index.html
+          ! grep -q "Não tente entrar ainda" site/index.html
           grep -q "sua conta será ativada automaticamente" site/index.html
           ! grep -q "use “Já tenho conta” para entrar" site/index.html
           grep -q 'id="authMemberSignup"' site/index.html
