@@ -537,7 +537,7 @@ if(authMode==='member_link'||authMode==='member_signup'){
     $('authMemberLogin').style.display='none';
     $('authMemberSignup').style.display='none';
     $('authForgot').style.display='none';
-    const message='QUASE LÁ!\\n\\nEnviamos um e-mail de confirmação para '+email+'.\\n\\n1. Abra a caixa de entrada desse e-mail.\\n2. Procure a mensagem da Coram Deo e toque em “Confirmar e-mail”.\\n3. Se não encontrar, confira Spam, Lixo eletrônico e Promoções.\\n\\nIMPORTANTE: sua conta só será ativada depois que você clicar no link de confirmação. Não tente entrar ainda. Após confirmar, volte ao aplicativo e use “Já tenho conta” para entrar com seu e-mail e senha.';
+    const message='QUASE LÁ!\n\nEnviamos um e-mail de confirmação para '+email+'.\n\n1. Abra a caixa de entrada desse e-mail.\n2. Procure a mensagem da Coram Deo e toque em “Confirmar e-mail”.\n3. Se não encontrar, confira Spam, Lixo eletrônico e Promoções.\n\nIMPORTANTE: sua conta só será ativada depois que você clicar no link de confirmação. Não tente entrar ainda. Após confirmar, volte ao aplicativo e use “Já tenho conta” para entrar com seu e-mail e senha.';
     showAuthMessage(message,'success');
     const box=$('authMessage');
     if(box){
