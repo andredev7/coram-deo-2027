@@ -62,6 +62,40 @@ jobs:
           python .build/member_access.py site/index.html
           python .build/profile_visuals.py site/index.html
           python .build/admin_grant.py site/index.html
+          # Parse every inline JavaScript block after all HTML transforms.
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.src = None
+                  self.parts = []
+                  self.blocks = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      self.active = True
+                      self.src = dict(attrs).get("src")
+                      self.parts = []
+              def handle_data(self, data):
+                  if self.active:
+                      self.parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.active:
+                      if not self.src and "".join(self.parts).strip():
+                          self.blocks.append("".join(self.parts))
+                      self.active = False
+          parser = Scripts()
+          parser.feed(Path("site/index.html").read_text(encoding="utf-8"))
+          if not parser.blocks:
+              raise SystemExit("Nenhum bloco JavaScript inline foi encontrado.")
+          for index, script in enumerate(parser.blocks):
+              Path(f"/tmp/coram-inline-{index}.js").write_text(script, encoding="utf-8")
+          print(f"{len(parser.blocks)} blocos JavaScript preparados para validação.")
+          PY
+          for script in /tmp/coram-inline-*.js; do node --check "$script"; done
+          echo "Sintaxe de todos os scripts JavaScript validada."
 
           cat .build/logo-01.b64 .build/logo-02.b64 .build/logo-03.b64 \
             | base64 --decode > site/assets/coram-deo-logo.webp
