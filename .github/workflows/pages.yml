@@ -115,6 +115,8 @@ jobs:
           grep -q 'id="authMemberLogin"' site/index.html
           grep -q 'id="authMemberSignup"' site/index.html
           grep -q "setAuthMode('member_login')" site/index.html
+          grep -Fq "authMemberLogin');if(memberLoginButton)memberLoginButton.addEventListener('click',()=>setAuthMode('member_login'));" site/index.html
+          ! grep -Fq "\$('authSwitch').style" site/index.html
           ! grep -q "\$('authSwitch').style" site/index.html
           # Prevent the login screen from becoming visible before an existing account is fully loaded.
           python - <<'PY'
