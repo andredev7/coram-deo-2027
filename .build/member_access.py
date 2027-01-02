@@ -495,7 +495,8 @@ async function authSubmit(e){
   if(fullName.length<2||fullName.length>70||!/[A-Za-zÀ-ÿ]/.test(fullName)){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
   if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
  }
-  if(['member_signup','member_login','member_link','admin','admin_signup'].includes(authMode)&&!isValidEmailAddress(email)){showAuthMessage('Digite um e-mail válido. Confira o formato, os espaços e o domínio. Exemplo: nome@dominio.com.','error');return;}
+  if(['member_login','admin'].includes(authMode)&&!isValidEmailAddress(email)){showAuthMessage('E-mail ou senha inválido.','error');return;}
+  if(['member_signup','member_link','admin_signup'].includes(authMode)&&!isValidEmailAddress(email)){showAuthMessage('E-mail inválido. Confira o endereço digitado, inclusive o que vem depois do ponto.','error');return;}
 if(authMode==='member_link'||authMode==='member_signup'){
  const domain=email.split('@')[1];
  try{
@@ -518,7 +519,15 @@ if(authMode==='member_link'||authMode==='member_signup'){
    if(data.user)await loadAccount(data.user);
   }else if(authMode==='member_signup'){
    const {data,error}=await supabase.functions.invoke('member-signup',{body:{email,password,full_name:fullName}});
-   if(error)throw error;
+   if(error){
+    let details={};
+    try{if(error.context&&typeof error.context.json==='function')details=await error.context.json();}catch(_){}
+    if(details.code==='EMAIL_ALREADY_REGISTERED')throw new Error('EMAIL_ALREADY_REGISTERED');
+    if(details.code==='EMAIL_CONFIRMATION_PENDING')throw new Error('EMAIL_CONFIRMATION_PENDING');
+    if(details.code==='INVALID_EMAIL'||details.code==='INVALID_EMAIL_DOMAIN')throw new Error('INVALID_EMAIL');
+    if(details.code==='EMAIL_DOMAIN_CHECK_UNAVAILABLE')throw new Error('EMAIL_DOMAIN_CHECK_UNAVAILABLE');
+    throw new Error(details.error||error.message||'Não foi possível iniciar o cadastro.');
+   }
    if(data?.session?.access_token&&data?.session?.refresh_token){
     const {data:sessionData,error:sessionError}=await supabase.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
     if(sessionError)throw sessionError;
@@ -581,10 +590,16 @@ if(authMode==='member_link'||authMode==='member_signup'){
   const message=err?.message||'Não foi possível concluir. Tente novamente.';
   if(['member','member_signup'].includes(authMode)&&/duplicate key|unique constraint|profiles_normalized_name_uidx|database error saving new user/i.test(message)){
    showAuthMessage('Esse nome já está em uso. Escolha outro nome ou acrescente seu sobrenome.','error');
-  }else if(/email_exists|email address.*already|already registered/i.test(message)){
-   showAuthMessage('Esse e-mail já pertence a outra conta. Por segurança, o aplicativo não mistura os progressos automaticamente. Entre com ele somente se já for o seu perfil correto; caso contrário, use outro e-mail.','error');
-  }else if(/invalid login credentials/i.test(message)){
-   showAuthMessage('E-mail ou senha incorretos. Confira os dados e tente novamente.','error');
+  }else if(message==='EMAIL_ALREADY_REGISTERED'||/email_exists|email address.*already|already registered/i.test(message)){
+   showAuthMessage('Esse e-mail já está sendo utilizado. Use outro endereço ou entre na sua conta.','error');
+  }else if(message==='EMAIL_CONFIRMATION_PENDING'){
+   showAuthMessage('Já existe um cadastro aguardando confirmação para esse e-mail. Confira sua caixa de entrada e a pasta Spam. Nenhum novo e-mail foi enviado.','error');
+  }else if(message==='INVALID_EMAIL'){
+   showAuthMessage('E-mail inválido. Confira o endereço digitado. Nenhum e-mail foi enviado.','error');
+  }else if(message==='EMAIL_DOMAIN_CHECK_UNAVAILABLE'){
+   showAuthMessage('Não foi possível validar o domínio agora. Nenhum e-mail foi enviado. Tente novamente.','error');
+  }else if(/invalid login credentials|invalid email or password|invalid credentials/i.test(message)){
+   showAuthMessage('E-mail ou senha inválido.','error');
   }else if(/email rate limit exceeded|rate limit.*email|email.*rate limit/i.test(message)){
    showAuthMessage('O serviço de e-mail atingiu o limite temporário de envios. Aguarde um pouco antes de tentar novamente. Não clique várias vezes em “Enviar confirmação”. Se o aviso continuar, a igreja precisará configurar um serviço SMTP próprio no Supabase.','error');
   }else if(/email not confirmed/i.test(message)){
