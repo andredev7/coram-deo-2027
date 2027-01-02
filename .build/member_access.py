@@ -18,9 +18,11 @@ auth = """<style>html:not(.coram-auth-ready) #authGate{display:none!important}</
       <div id="authNameWrap"><label for="authName">Seu nome</label><input id="authName" type="text" autocomplete="name" maxlength="70" required placeholder="Como podemos chamar você?"></div>
       <div id="authEmailWrap" style="display:none"><label id="authEmailLabel" for="authEmail">Seu e-mail</label><input id="authEmail" type="email" autocomplete="email" maxlength="254" placeholder="voce@email.com"></div>
       <div id="authPasswordWrap" style="display:none"><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Sua senha"></div>
+      <div id="authPasswordConfirmWrap" style="display:none"><label for="authPasswordConfirm">Confirmar senha</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Digite a senha novamente"></div>
       <button class="auth-action" id="authSubmit" type="submit" disabled>Carregando acesso…</button>
     </form>
     <button class="auth-switch" id="authSwitch" type="button">Acesso administrativo</button>
+    <button class="auth-forgot" id="authMemberSignup" type="button">Ainda não tenho conta · Criar cadastro</button>
     <button class="auth-forgot" id="authFirstAdmin" type="button" style="display:none">Primeiro acesso ADM? Criar acesso</button>
     <button class="auth-forgot" id="authForgot" type="button" style="display:none">Esqueci minha senha</button>
     <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
@@ -161,7 +163,8 @@ async function authSubmit(e){
  if(authMode==='member'){
   if(fullName.length<2||fullName.length>70){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
   if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
- }else{
+ }
+ if(authMode==='member_signup'&&password!==$('authPasswordConfirm').value){showAuthMessage('As senhas não coincidem. Confira os dois campos.','error');return;}else{
   
   if(authMode!=='admin_link'&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
  }
@@ -200,7 +203,7 @@ async function authSubmit(e){
   }
  }catch(err){
   const message=err?.message||'Não foi possível concluir. Tente novamente.';
-  if(authMode==='member'&&/duplicate key|unique constraint|profiles_normalized_name_uidx|database error saving new user/i.test(message)){
+  if(['member','member_signup'].includes(authMode)&&/duplicate key|unique constraint|profiles_normalized_name_uidx|database error saving new user/i.test(message)){
    showAuthMessage('Esse nome já está em uso. Para manter os nomes exclusivos, escolha outro nome ou sobrenome.','error');
   }else if(authMode==='member'&&/reserved|reservado/i.test(message)){
    showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');
@@ -296,6 +299,7 @@ new_start = r"""async function startApp(){
    });
   }
   const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':authMode==='admin_signup'?'admin':'member'));
+  const memberSignupButton=$('authMemberSignup');if(memberSignupButton)memberSignupButton.addEventListener('click',()=>setAuthMode('member_signup'));
   const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.addEventListener('click',()=>setAuthMode('admin_signup'));
   const forgot=$('authForgot');if(forgot)forgot.addEventListener('click',requestPasswordReset);
   const connectAdmin=$('adminConnectBtn');if(connectAdmin)connectAdmin.addEventListener('click',()=>{setAuthMode('admin_link');showAuthGate();});
@@ -376,30 +380,35 @@ h = h.replace(
 
 final_mode = r"""function setAuthMode(mode='member'){
  authMode=mode;hideAuthMessage();
- const member=mode==='member',memberLogin=mode==='member_login',memberLink=mode==='member_link';
+ const member=mode==='member',signup=mode==='member_signup',memberLogin=mode==='member_login',memberLink=mode==='member_link';
  const admin=mode==='admin',adminSignup=mode==='admin_signup';
  const memberFinish=mode==='member_finish',adminFinish=mode==='admin_finish';
- const showName=member;
- const showEmail=memberLogin||memberLink||admin||adminSignup;
- const showPassword=memberLogin||admin||adminSignup||memberFinish||adminFinish;
- $('authTitle').textContent=member?'Vamos caminhar juntos?':memberLogin?'Entre na sua conta.':memberLink?'Proteja seu progresso.':memberFinish?'Crie sua senha.':adminFinish?'Defina sua senha.':adminSignup?'Primeiro acesso administrativo.':'Acesso administrativo.';
- $('authSubtitle').textContent=member?'Digite seu nome para entrar no plano bíblico e aparecer na comunidade.':memberLogin?'Entre com o e-mail e a senha que você vinculou ao seu perfil.':memberLink?'Vincule um e-mail ao perfil atual. Depois da confirmação, crie uma senha para acessar suas leituras em outros aparelhos.':memberFinish?'Seu e-mail foi confirmado. Crie uma senha para entrar neste perfil em outros aparelhos.':adminFinish?'Defina uma nova senha para concluir o acesso administrativo.':adminSignup?'Crie o acesso administrativo autorizado.':'Entre com o e-mail e a senha do administrador.';
+ const showName=member||signup;
+ const showEmail=signup||memberLogin||memberLink||admin||adminSignup;
+ const showPassword=signup||memberLogin||admin||adminSignup||memberFinish||adminFinish;
+ const showConfirm=signup;
+ $('authTitle').textContent=member?'Vamos caminhar juntos?':signup?'Crie sua conta.':memberLogin?'Entre na sua conta.':memberLink?'Proteja seu progresso.':memberFinish?'Crie sua senha.':adminFinish?'Defina sua senha.':adminSignup?'Primeiro acesso administrativo.':'Acesso administrativo.';
+ $('authSubtitle').textContent=member?'Digite seu nome para entrar no plano bíblico e aparecer na comunidade.':signup?'Cadastre nome, e-mail e senha. Confirme seu e-mail para ativar a conta.':memberLogin?'Entre com o e-mail e a senha da sua conta.':memberLink?'Vincule um e-mail ao perfil atual para preservar suas leituras.':memberFinish?'Seu e-mail foi confirmado. Crie uma senha para entrar em outros aparelhos.':adminFinish?'Defina uma nova senha para concluir o acesso administrativo.':adminSignup?'Crie o acesso administrativo autorizado.':'Entre com o e-mail e a senha do administrador.';
  $('authNameWrap').style.display=showName?'block':'none';$('authName').required=showName;
  $('authEmailWrap').style.display=showEmail?'block':'none';$('authEmail').required=showEmail;$('authEmail').readOnly=false;
- const emailLabel=$('authEmailLabel');if(emailLabel)emailLabel.textContent=memberLink?'Seu e-mail':memberLogin?'E-mail da sua conta':'E-mail administrativo';
- $('authEmail').placeholder=memberLink||memberLogin?'voce@email.com':'E-mail do administrador';
+ const emailLabel=$('authEmailLabel');if(emailLabel)emailLabel.textContent=signup||memberLink?'Seu e-mail':memberLogin?'E-mail da sua conta':'E-mail administrativo';
+ $('authEmail').placeholder=signup||memberLink||memberLogin?'voce@email.com':'E-mail do administrador';
  $('authPasswordWrap').style.display=showPassword?'block':'none';$('authPassword').required=showPassword;
- $('authSubmit').textContent=member?'Entrar no plano':memberLogin||admin?'Entrar':memberLink?'Enviar confirmação':memberFinish?'Salvar senha':adminFinish?'Salvar senha':'Criar acesso ADM';
+ $('authPasswordConfirmWrap').style.display=showConfirm?'block':'none';$('authPasswordConfirm').required=showConfirm;
+ $('authSubmit').textContent=member?'Entrar no plano':signup?'Criar minha conta':memberLogin||admin?'Entrar':memberLink?'Enviar confirmação':memberFinish||adminFinish?'Salvar senha':'Criar acesso ADM';
  $('authSwitch').style.display=(member||memberLogin||admin)?'block':'none';
  $('authSwitch').textContent=member?'Acesso administrativo':memberLogin?'Voltar para entrar com nome':'Entrar como membro';
  const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.style.display=member?'block':'none';
+ const signupButton=$('authMemberSignup');if(signupButton)signupButton.style.display=member?'block':'none';
  const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.style.display='none';
  $('authForgot').style.display=(memberLogin||admin)?'block':'none';
- $('authPassword').autocomplete=adminSignup||memberFinish||adminFinish?'new-password':'current-password';
- $('authPassword').placeholder=adminSignup||memberFinish||adminFinish?'Crie uma senha com pelo menos 8 caracteres':'Sua senha';
+ $('authPassword').autocomplete=signup||adminSignup||memberFinish||adminFinish?'new-password':'current-password';
+ $('authPassword').placeholder=signup||adminSignup||memberFinish||adminFinish?'Crie uma senha com pelo menos 8 caracteres':'Sua senha';
+ $('authPasswordConfirm').value='';
  if(showEmail&&mode!=='member_login')$('authEmail').value=mode==='member_link'?'':$('authEmail').value;
  if(!showEmail)$('authEmail').readOnly=false;
 }"""
+
 h, n = re.subn(r'function setAuthMode\(.*?\n\}', lambda _: final_mode, h, count=1, flags=re.S)
 if n != 1: raise SystemExit("Não consegui instalar os modos de acesso com e-mail.")
 
@@ -490,7 +499,7 @@ async function authSubmit(e){
   if(fullName.length<2||fullName.length>70||!/[A-Za-zÀ-ÿ]/.test(fullName)){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
   if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
  }
-  if(['member_login','member_link','admin','admin_signup'].includes(authMode)&&!isValidEmailAddress(email)){showAuthMessage('Digite um e-mail válido. Confira o formato, os espaços e o domínio. Exemplo: nome@dominio.com.','error');return;}
+  if(['member_signup','member_login','member_link','admin','admin_signup'].includes(authMode)&&!isValidEmailAddress(email)){showAuthMessage('Digite um e-mail válido. Confira o formato, os espaços e o domínio. Exemplo: nome@dominio.com.','error');return;}
 if(authMode==='member_link'){
  const domain=email.split('@')[1];
  try{
@@ -499,7 +508,7 @@ if(authMode==='member_link'){
   showAuthMessage('Não foi possível verificar se esse domínio recebe e-mails. Confira sua conexão e tente novamente. Nenhuma confirmação foi enviada.','error');return;
  }
 }
- if((authMode==='member_login'||authMode==='admin'||authMode==='member_finish'||authMode==='admin_finish'||authMode==='admin_signup')&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
+ if(['member_signup','member_login','admin','member_finish','admin_finish','admin_signup'].includes(authMode)&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
  busy=true;$('authSubmit').disabled=true;hideAuthMessage();
  try{
   if(authMode==='member'){
@@ -510,6 +519,17 @@ if(authMode==='member_link'){
    const {data,error}=await supabase.auth.signInWithPassword({email,password});
    if(error)throw error;
    if(data.user)await loadAccount(data.user);
+  }else if(authMode==='member_signup'){
+   const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:window.location.origin+window.location.pathname}});
+   if(error)throw error;
+   if(data.session&&data.user){
+    await loadAccount(data.user);
+    showAuthMessage('Conta criada. Se o Supabase exigir confirmação, confira também sua caixa de entrada.','success');
+   }else{
+    setAuthMode('member_login');
+    $('authEmail').value=email;
+    showAuthGate('Cadastro iniciado. Enviamos um link de confirmação para '+email+'. Confirme o endereço e depois entre com seu e-mail e senha.','success');
+   }
   }else if(authMode==='member_link'){
    if(!currentUser||currentUser.is_anonymous!==true)throw new Error('Abra esta opção dentro do perfil que deseja manter.');
    const metadata={...(currentUser.user_metadata||{}),coram_member_password_pending:true,coram_member_pending_email:email};
@@ -554,7 +574,7 @@ if(authMode==='member_link'){
   }else showAuthMessage(translateAuthError(err),'error');
  }finally{
   $('authSubmit').disabled=false;
-  $('authSubmit').textContent=authMode==='member'?'Entrar no plano':authMode==='member_login'||authMode==='admin'?'Entrar':authMode==='member_link'?'Enviar confirmação':authMode==='member_finish'||authMode==='admin_finish'?'Salvar senha':'Criar acesso ADM';
+  $('authSubmit').textContent=authMode==='member'?'Entrar no plano':authMode==='member_signup'?'Criar minha conta':authMode==='member_login'||authMode==='admin'?'Entrar':authMode==='member_link'?'Enviar confirmação':authMode==='member_finish'||authMode==='admin_finish'?'Salvar senha':'Criar acesso ADM';
   busy=false;
  }
 }
