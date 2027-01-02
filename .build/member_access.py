@@ -521,15 +521,17 @@ if(authMode==='member_link'||authMode==='member_signup'){
    if(error)throw error;
    if(data.user)await loadAccount(data.user);
   }else if(authMode==='member_signup'){
-   const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:window.location.origin+window.location.pathname}});
+   const {data,error}=await supabase.functions.invoke('member-signup',{body:{email,password,full_name:fullName}});
    if(error)throw error;
-   if(data.session&&data.user){
-    await loadAccount(data.user);
-    showAuthMessage('Conta criada. Se o Supabase exigir confirmação, confira também sua caixa de entrada.','success');
+   if(data?.session?.access_token&&data?.session?.refresh_token){
+    const {data:sessionData,error:sessionError}=await supabase.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+    if(sessionError)throw sessionError;
+    if(sessionData?.user)await loadAccount(sessionData.user);
+    else throw new Error('Não foi possível concluir a entrada após o cadastro.');
    }else{
     setAuthMode('member_login');
     $('authEmail').value=email;
-    showAuthGate('Cadastro iniciado. Enviamos um link de confirmação para '+email+'. Confirme o endereço e depois entre com seu e-mail e senha.','success');
+    showAuthGate(data?.message||'Se esse e-mail puder ser usado em um novo cadastro, enviaremos uma confirmação. Caso já tenha conta, escolha “Já tenho conta”.','success');
    }
   }else if(authMode==='member_link'){
    if(!currentUser||currentUser.is_anonymous!==true)throw new Error('Abra esta opção dentro do perfil que deseja manter.');
