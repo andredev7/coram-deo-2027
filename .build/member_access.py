@@ -495,7 +495,7 @@ async function authSubmit(e){
  e.preventDefault();if(busy)return;
  if(!supabase){showAuthMessage('O serviço de acesso ainda não iniciou. Atualize a página e tente novamente.','error');return;}
  const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,fullName=$('authName').value.trim();
- if(authMode==='member'){
+ if(['member','member_signup'].includes(authMode)){
   if(fullName.length<2||fullName.length>70||!/[A-Za-zÀ-ÿ]/.test(fullName)){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
   if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
  }
@@ -509,6 +509,7 @@ if(authMode==='member_link'||authMode==='member_signup'){
  }
 }
  if(['member_signup','member_login','admin','member_finish','admin_finish','admin_signup'].includes(authMode)&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
+ if(authMode==='member_signup'&&password!==$('authPasswordConfirm').value){showAuthMessage('As senhas não coincidem. Confira os dois campos.','error');return;}
  busy=true;$('authSubmit').disabled=true;hideAuthMessage();
  try{
   if(authMode==='member'){
@@ -561,7 +562,7 @@ if(authMode==='member_link'||authMode==='member_signup'){
   }
  }catch(err){
   const message=err?.message||'Não foi possível concluir. Tente novamente.';
-  if(authMode==='member'&&/duplicate key|unique constraint|profiles_normalized_name_uidx|database error saving new user/i.test(message)){
+  if(['member','member_signup'].includes(authMode)&&/duplicate key|unique constraint|profiles_normalized_name_uidx|database error saving new user/i.test(message)){
    showAuthMessage('Esse nome já está em uso. Escolha outro nome ou acrescente seu sobrenome.','error');
   }else if(/email_exists|email address.*already|already registered/i.test(message)){
    showAuthMessage('Esse e-mail já pertence a outra conta. Por segurança, o aplicativo não mistura os progressos automaticamente. Entre com ele somente se já for o seu perfil correto; caso contrário, use outro e-mail.','error');
