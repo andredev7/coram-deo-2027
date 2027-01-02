@@ -127,6 +127,7 @@ jobs:
           grep -q "EMAIL_CONFIRMATION_PENDING" site/index.html
           grep -q "Esse e-mail já está sendo utilizado" site/index.html
           grep -q "E-mail ou senha inválido" site/index.html
+          grep -q "authForm.noValidate=true" site/index.html
           grep -q "domainAcceptsEmail" site/index.html
           grep -q 'id="adminMessage"' site/index.html
           grep -q "PASSWORD_RECOVERY" site/index.html
