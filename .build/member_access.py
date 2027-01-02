@@ -122,7 +122,7 @@ function translateAuthError(error){
  const rules=[
   [/invalid login credentials|invalid credentials/i,'E-mail ou senha incorretos. Confira os dados e tente novamente.'],
   [/email not confirmed/i,'Seu e-mail ainda não foi confirmado. Abra a mensagem enviada e confirme o endereço.'],
-  [/user already registered|email.*already.*registered|already exists/i,'Já existe uma conta cadastrada com esse e-mail.'],
+  [/user already registered|email.*already.*registered|already exists/i,'Não foi possível usar esse endereço. Confira os dados ou tente outro e-mail.'],
   [/password should be at least|weak password|password.*too short/i,'A senha precisa ter pelo menos 8 caracteres e ser mais difícil de adivinhar.'],
   [/same password/i,'Escolha uma senha diferente da senha atual.'],
   [/rate limit|too many requests/i,'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.'],
@@ -137,10 +137,27 @@ function translateAuthError(error){
 }
 function normalizeMemberName(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
 
+function isValidEmailAddress(value){
+ const email=String(value||'').trim();
+ if(email.length>254||/\\s/.test(email))return false;
+ const parts=email.split('@');if(parts.length!==2)return false;
+ const [local,domain]=parts;
+ if(!local||local.length>64||local.startsWith('.')||local.endsWith('.')||local.includes('..'))return false;
+ if(!/^[A-Z0-9.!#$%&'*+/=?^`{|}~-]+$/i.test(local))return false;
+ if(!domain||domain.length>253||domain.startsWith('.')||domain.endsWith('.')||domain.includes('..'))return false;
+ const labels=domain.split('.');
+ if(labels.length<2||labels.some(label=>label.length<1||label.length>63||! /^[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?$/i.test(label)))return false;
+ return /^[A-Z]{2,}$/i.test(labels[labels.length-1]);
+}
+
 async function authSubmit(e){
  e.preventDefault();if(busy)return;
  if(!supabase){showAuthMessage('O serviço de acesso ainda não iniciou. Atualize a página e tente novamente.','error');return;}
  const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,fullName=$('authName').value.trim();
+ const emailRequired=['admin','admin_signup','admin_link'].includes(authMode);
+ if(emailRequired&&!isValidEmailAddress(email)){
+  showAuthMessage('Digite um e-mail válido, como nome@dominio.com. Confira se não há espaços ou erros de digitação.','error');return;
+ }
  if(authMode==='member'){
   if(fullName.length<2||fullName.length>70){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
   if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
@@ -192,7 +209,7 @@ async function authSubmit(e){
   }else if(/email not confirmed/i.test(message)){
    showAuthMessage('Confirme o e-mail administrativo antes de entrar.','error');
   }else if(/email_exists|already registered/i.test(message)){
-   showAuthMessage('Esse e-mail já está cadastrado. Volte ao acesso ADM e entre com sua senha.','error');
+   showAuthMessage('Não foi possível usar esse endereço. Confira os dados ou tente outro e-mail.','error');
   }else showAuthMessage(translateAuthError(err),'error');
  }finally{
   $('authSubmit').disabled=false;
@@ -203,7 +220,7 @@ async function authSubmit(e){
 
 async function requestPasswordReset(){
  const email=$('authEmail').value.trim().toLowerCase();
- 
+ if(!isValidEmailAddress(email)){showAuthMessage('Digite um e-mail válido, como nome@dominio.com.','error');return;}
  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
  if(error)showAuthMessage(translateAuthError(error),'error');
  else showAuthMessage('Enviamos um link de recuperação para o e-mail administrativo.','success');
