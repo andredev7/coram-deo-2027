@@ -123,6 +123,7 @@ jobs:
           grep -q "signInAnonymously" site/index.html
           grep -q "signInWithPassword" site/index.html
           grep -q "function translateAuthError" site/index.html
+          grep -q 'id="adminMessage"' site/index.html
           grep -q "PASSWORD_RECOVERY" site/index.html
           grep -q "coramPasswordRecoveryPending" site/index.html
           grep -q "coram_password_pending" site/index.html
