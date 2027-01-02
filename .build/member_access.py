@@ -139,7 +139,7 @@ function normalizeMemberName(value){return value.normalize('NFD').replace(/[\u03
 
 function isValidEmailAddress(value){
  const email=String(value||'').trim();
- if(email.length>254||/\\s/.test(email))return false;
+ if(email.length>254||/\s/.test(email))return false;
  const parts=email.split('@');if(parts.length!==2)return false;
  const [local,domain]=parts;
  if(!local||local.length>64||local.startsWith('.')||local.endsWith('.')||local.includes('..'))return false;
@@ -476,8 +476,8 @@ async function domainAcceptsEmail(domain){
  };
  const mx=await lookup('MX');
  const mxAnswers=(mx.Answer||[]).filter(record=>record.type===15);
- if(mxAnswers.some(record=>/^0\\s+\\.$/.test(String(record.data||'').trim())))return false;
- if(mxAnswers.some(record=>{const fields=String(record.data||'').trim().split(/\\s+/);return fields.length>1&&fields.slice(1).join('')!=='.';}))return true;
+ if(mxAnswers.some(record=>/^0\s+\.$/.test(String(record.data||'').trim())))return false;
+ if(mxAnswers.some(record=>{const fields=String(record.data||'').trim().split(/\s+/);return fields.length>1&&fields.slice(1).join('')!=='.';}))return true;
  if(mxAnswers.length)return false;
  const [a,aaaa]=await Promise.all([lookup('A'),lookup('AAAA')]);
  return [...(a.Answer||[]),...(aaaa.Answer||[])].some(record=>record.type===1||record.type===28);
