@@ -21,11 +21,12 @@ auth = """<style>html:not(.coram-auth-ready) #authGate{display:none!important}</
       <div id="authPasswordConfirmWrap" style="display:none"><label for="authPasswordConfirm">Confirmar senha</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Digite a senha novamente"></div>
       <button class="auth-action" id="authSubmit" type="submit" disabled>Carregando acesso…</button>
     </form>
-    <button class="auth-forgot" id="authMemberSignup" type="button">Ainda não tenho conta · Criar cadastro</button>
+    <button class="auth-forgot" id="authMemberLogin" type="button">Já tenho conta</button>
+    <button class="auth-forgot" id="authMemberSignup" type="button" style="display:none">Ainda não tenho conta · Criar cadastro</button>
     <button class="auth-forgot" id="authFirstAdmin" type="button" style="display:none">Primeiro acesso ADM? Criar acesso</button>
     <button class="auth-forgot" id="authForgot" type="button" style="display:none">Esqueci minha senha</button>
     <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-    <div class="install-note">Já tem uma conta? Entre com o e-mail e a senha cadastrados. O acesso administrativo também funciona por essa opção.</div>
+    <div class="install-note">Participantes e administradores entram por “Já tenho conta”, usando o e-mail e a senha cadastrados.</div>
   </div>
 </div>
 
@@ -392,10 +393,8 @@ final_mode = r"""function setAuthMode(mode='member_signup'){
  $('authPasswordWrap').style.display=showPassword?'block':'none';$('authPassword').required=showPassword;
  $('authPasswordConfirmWrap').style.display=showConfirm?'block':'none';$('authPasswordConfirm').required=showConfirm;
  $('authSubmit').textContent=member?'Entrar no plano':signup?'Criar minha conta':memberLogin||admin?'Entrar':memberLink?'Enviar confirmação':memberFinish||adminFinish?'Salvar senha':'Criar acesso ADM';
- $('authSwitch').style.display=(signup||memberLogin||admin)?'block':'none';
- $('authSwitch').textContent=admin?'Voltar para cadastro':'Acesso administrativo';
  const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.style.display=signup?'block':'none';
- const signupButton=$('authMemberSignup');if(signupButton)signupButton.style.display='none';
+ const signupButton=$('authMemberSignup');if(signupButton)signupButton.style.display=memberLogin?'block':'none';
  const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.style.display='none';
  $('authForgot').style.display=(memberLogin||admin)?'block':'none';
  $('authPassword').autocomplete=signup||adminSignup||memberFinish||adminFinish?'new-password':'current-password';
@@ -596,7 +595,7 @@ if n != 1: raise SystemExit("Não consegui atualizar a recuperação de senha.")
 # Connect the new email login, profile linking button, and password recovery flow.
 h = h.replace(
  "const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':authMode==='admin_signup'?'admin':'member'));",
- "const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='admin'?'member_signup':'admin'));\n  const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.addEventListener('click',()=>setAuthMode('member_login'));"
+ "const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.addEventListener('click',()=>setAuthMode('member_login'));"
 )
 h = h.replace(
  "const connectAdmin=$('adminConnectBtn');if(connectAdmin)connectAdmin.addEventListener('click',()=>{setAuthMode('admin_link');showAuthGate();});",
