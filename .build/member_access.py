@@ -286,6 +286,7 @@ new_start = r"""async function startApp(){
   if(homeProgress){const openHistory=()=>{tab('profile');setTimeout(()=>$('readinghistory')?.scrollIntoView({behavior:'smooth',block:'start'}),80);};homeProgress.addEventListener('click',openHistory);homeProgress.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openHistory();}});}
   document.querySelectorAll('.nav button').forEach(button=>button.onclick=()=>tab(button.dataset.tab));
   const authForm=$('authForm');if(!authForm)throw new Error('O formulário de acesso não foi encontrado.');
+  authForm.noValidate=true;
   authForm.addEventListener('submit',authSubmit);
   const authGate=$('authGate');
   if(authGate&&!authGate.dataset.outsideDismissBound){
@@ -505,7 +506,8 @@ if(authMode==='member_link'||authMode==='member_signup'){
   showAuthMessage('Não foi possível verificar se esse domínio recebe e-mails. Confira sua conexão e tente novamente. Nenhuma confirmação foi enviada.','error');return;
  }
 }
- if(['member_signup','member_login','admin','member_finish','admin_finish','admin_signup'].includes(authMode)&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
+ if(['member_login','admin'].includes(authMode)&&password.length===0){showAuthMessage('E-mail ou senha inválido.','error');return;}
+ if(['member_signup','member_finish','admin_finish','admin_signup'].includes(authMode)&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
  if(authMode==='member_signup'&&password!==$('authPasswordConfirm').value){showAuthMessage('As senhas não coincidem. Confira os dois campos.','error');return;}
  busy=true;$('authSubmit').disabled=true;hideAuthMessage();
  try{
