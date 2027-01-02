@@ -450,6 +450,18 @@ if n != 1: raise SystemExit("Não consegui atualizar a abertura das contas e o c
 
 final_auth = r"""
 function normalizeMemberName(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+function isValidEmailAddress(value){
+ const email=String(value||'').trim();
+ if(!email||email.length>254||/\s/.test(email))return false;
+ const parts=email.split('@');if(parts.length!==2)return false;
+ const [local,domain]=parts;
+ if(!local||local.length>64||local.startsWith('.')||local.endsWith('.')||local.includes('..'))return false;
+ if(!/^[A-Z0-9.!#$%&'*+/=?^_{|}~-]+$/i.test(local))return false;
+ if(!domain||domain.length>253||domain.startsWith('.')||domain.endsWith('.')||domain.includes('..'))return false;
+ const labels=domain.split('.');
+ if(labels.length<2||labels.some(label=>!label||label.length>63||!/^[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?$/i.test(label)))return false;
+ return /^[A-Z]{2,63}$/i.test(labels[labels.length-1]);
+}
 async function authSubmit(e){
  e.preventDefault();if(busy)return;
  if(!supabase){showAuthMessage('O serviço de acesso ainda não iniciou. Atualize a página e tente novamente.','error');return;}
@@ -458,7 +470,7 @@ async function authSubmit(e){
   if(fullName.length<2||fullName.length>70||!/[A-Za-zÀ-ÿ]/.test(fullName)){showAuthMessage('Digite seu nome completo (2 a 70 caracteres).','error');return;}
   if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
  }
- if((authMode==='member_login'||authMode==='member_link'||authMode==='admin')&&!email){showAuthMessage('Informe um e-mail válido.','error');return;}
+  if(['member_login','member_link','admin','admin_signup'].includes(authMode)&&!isValidEmailAddress(email)){showAuthMessage('Digite um e-mail válido. Confira o formato, os espaços e o domínio. Exemplo: nome@dominio.com.','error');return;}
  if((authMode==='member_login'||authMode==='admin'||authMode==='member_finish'||authMode==='admin_finish'||authMode==='admin_signup')&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
  busy=true;$('authSubmit').disabled=true;hideAuthMessage();
  try{
