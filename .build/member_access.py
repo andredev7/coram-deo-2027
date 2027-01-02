@@ -548,7 +548,6 @@ if(authMode==='member_link'||authMode==='member_signup'){
     }
     $('authGate').scrollTop=0;
    }
-   }
   }else if(authMode==='member_link'){
    if(!currentUser||currentUser.is_anonymous!==true)throw new Error('Abra esta opção dentro do perfil que deseja manter.');
    const metadata={...(currentUser.user_metadata||{}),coram_member_password_pending:true,coram_member_pending_email:email};
