@@ -462,6 +462,26 @@ function isValidEmailAddress(value){
  if(labels.length<2||labels.some(label=>!label||label.length>63||!/^[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?$/i.test(label)))return false;
  return /^[A-Z]{2,63}$/i.test(labels[labels.length-1]);
 }
+async function domainAcceptsEmail(domain){
+ const lookup=async(type)=>{
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000);
+  try{
+   const url='https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(domain)+'&type='+type;
+   const response=await fetch(url,{headers:{accept:'application/dns-json'},signal:controller.signal,cache:'no-store'});
+   if(!response.ok)throw new Error('dns_unavailable');
+   const result=await response.json();
+   if(result.Status!==0&&result.Status!==3)throw new Error('dns_unavailable');
+   return result;
+  }finally{clearTimeout(timeout);}
+ };
+ const mx=await lookup('MX');
+ const mxAnswers=(mx.Answer||[]).filter(record=>record.type===15);
+ if(mxAnswers.some(record=>/^0\\s+\\.$/.test(String(record.data||'').trim())))return false;
+ if(mxAnswers.some(record=>{const fields=String(record.data||'').trim().split(/\\s+/);return fields.length>1&&fields.slice(1).join('')!=='.';}))return true;
+ if(mxAnswers.length)return false;
+ const [a,aaaa]=await Promise.all([lookup('A'),lookup('AAAA')]);
+ return [...(a.Answer||[]),...(aaaa.Answer||[])].some(record=>record.type===1||record.type===28);
+}
 async function authSubmit(e){
  e.preventDefault();if(busy)return;
  if(!supabase){showAuthMessage('O serviço de acesso ainda não iniciou. Atualize a página e tente novamente.','error');return;}
@@ -471,6 +491,14 @@ async function authSubmit(e){
   if(normalizeMemberName(fullName)==='andre takeo'){showAuthMessage('Esse nome é reservado ao administrador. Escolha outro nome.','error');return;}
  }
   if(['member_login','member_link','admin','admin_signup'].includes(authMode)&&!isValidEmailAddress(email)){showAuthMessage('Digite um e-mail válido. Confira o formato, os espaços e o domínio. Exemplo: nome@dominio.com.','error');return;}
+if(authMode==='member_link'){
+ const domain=email.split('@')[1];
+ try{
+  if(!await domainAcceptsEmail(domain)){showAuthMessage('Esse domínio não recebe e-mails. Confira o endereço — por exemplo, use @gmail.com em vez de @gmail.co. Nenhuma confirmação foi enviada.','error');return;}
+ }catch(_){
+  showAuthMessage('Não foi possível verificar se esse domínio recebe e-mails. Confira sua conexão e tente novamente. Nenhuma confirmação foi enviada.','error');return;
+ }
+}
  if((authMode==='member_login'||authMode==='admin'||authMode==='member_finish'||authMode==='admin_finish'||authMode==='admin_signup')&&password.length<8){showAuthMessage('A senha precisa ter pelo menos 8 caracteres.','error');return;}
  busy=true;$('authSubmit').disabled=true;hideAuthMessage();
  try{
