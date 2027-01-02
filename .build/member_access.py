@@ -525,9 +525,29 @@ if(authMode==='member_link'||authMode==='member_signup'){
     if(sessionData?.user)await loadAccount(sessionData.user);
     else throw new Error('Não foi possível concluir a entrada após o cadastro.');
    }else{
-    setAuthMode('member_login');
-    $('authEmail').value=email;
-    showAuthGate(data?.message||'Se esse e-mail puder ser usado em um novo cadastro, enviaremos uma confirmação. Caso já tenha conta, escolha “Já tenho conta”.','success');
+    // Keep the person on a dedicated confirmation screen; do not imply the account is active yet.
+    authMode='member_confirmation';
+    $('authTitle').textContent='Confirme seu e-mail';
+    $('authSubtitle').textContent='Seu cadastro ainda não está concluído. Falta confirmar o endereço de e-mail.';
+    $('authNameWrap').style.display='none';
+    $('authEmailWrap').style.display='none';
+    $('authPasswordWrap').style.display='none';
+    $('authPasswordConfirmWrap').style.display='none';
+    $('authSubmit').style.display='none';
+    $('authMemberLogin').style.display='none';
+    $('authMemberSignup').style.display='none';
+    $('authForgot').style.display='none';
+    const message='QUASE LÁ!\\n\\nEnviamos um e-mail de confirmação para '+email+'.\\n\\n1. Abra a caixa de entrada desse e-mail.\\n2. Procure a mensagem da Coram Deo e toque em “Confirmar e-mail”.\\n3. Se não encontrar, confira Spam, Lixo eletrônico e Promoções.\\n\\nIMPORTANTE: sua conta só será ativada depois que você clicar no link de confirmação. Não tente entrar ainda. Após confirmar, volte ao aplicativo e use “Já tenho conta” para entrar com seu e-mail e senha.';
+    showAuthMessage(message,'success');
+    const box=$('authMessage');
+    if(box){
+     box.style.display='block';box.style.whiteSpace='pre-line';box.style.textAlign='left';
+     box.style.padding='20px';box.style.marginTop='20px';box.style.border='2px solid #9a6a28';
+     box.style.background='#fff4d9';box.style.color='#593b16';box.style.fontWeight='600';
+     box.style.fontSize='14px';box.style.lineHeight='1.65';box.style.borderRadius='14px';
+    }
+    $('authGate').scrollTop=0;
+   }
    }
   }else if(authMode==='member_link'){
    if(!currentUser||currentUser.is_anonymous!==true)throw new Error('Abra esta opção dentro do perfil que deseja manter.');
