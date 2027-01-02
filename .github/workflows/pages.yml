@@ -131,6 +131,8 @@ jobs:
           grep -q "Esse domínio não recebe e-mails" site/index.html
           grep -q "authForm.noValidate=true" site/index.html
           grep -q "domainAcceptsEmail" site/index.html
+          grep -q "dns.google/resolve" site/index.html
+          grep -Fq "match(/^\\\\d+\\\\s+(\\\\S+)\\\\.?$/)" site/index.html
           grep -q 'id="adminMessage"' site/index.html
           grep -q "PASSWORD_RECOVERY" site/index.html
           grep -q "coramPasswordRecoveryPending" site/index.html
