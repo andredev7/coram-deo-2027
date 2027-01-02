@@ -63,7 +63,7 @@ if '</style>' not in h:
     raise SystemExit("Não encontrei o fechamento do CSS.")
 h = h.replace('</style>', css + '\n</style>', 1)
 
-new_mode = """function setAuthMode(mode='member'){
+new_mode = """function setAuthMode(mode='member_signup'):
  authMode=mode;hideAuthMessage();
  const member=mode==='member',admin=mode==='admin',signup=mode==='admin_signup',link=mode==='admin_link',finish=mode==='admin_finish';
  const showName=member,showEmail=admin||signup||link,showPassword=admin||signup||finish;
@@ -295,7 +295,7 @@ new_start = r"""async function startApp(){
    authGate.addEventListener('click',event=>{
     if(event.target!==authGate||authMode!=='member_link'||busy)return;
     hideAuthGate();
-    setAuthMode('member');
+    setAuthMode('member_signup');
    });
   }
   const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':authMode==='admin_signup'?'admin':'member'));
@@ -378,7 +378,7 @@ h = h.replace(
     'Entre com seu nome para começar. No seu perfil, você pode vincular um e-mail e criar uma senha para recuperar suas leituras em outro aparelho.'
 )
 
-final_mode = r"""function setAuthMode(mode='member'){
+final_mode = r"""function setAuthMode(mode='member_signup'):
  authMode=mode;hideAuthMessage();
  const member=mode==='member',signup=mode==='member_signup',memberLogin=mode==='member_login',memberLink=mode==='member_link';
  const admin=mode==='admin',adminSignup=mode==='admin_signup';
@@ -396,10 +396,10 @@ final_mode = r"""function setAuthMode(mode='member'){
  $('authPasswordWrap').style.display=showPassword?'block':'none';$('authPassword').required=showPassword;
  $('authPasswordConfirmWrap').style.display=showConfirm?'block':'none';$('authPasswordConfirm').required=showConfirm;
  $('authSubmit').textContent=member?'Entrar no plano':signup?'Criar minha conta':memberLogin||admin?'Entrar':memberLink?'Enviar confirmação':memberFinish||adminFinish?'Salvar senha':'Criar acesso ADM';
- $('authSwitch').style.display=(member||memberLogin||admin)?'block':'none';
- $('authSwitch').textContent=member?'Acesso administrativo':memberLogin?'Voltar para entrar com nome':'Entrar como membro';
- const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.style.display=member?'block':'none';
- const signupButton=$('authMemberSignup');if(signupButton)signupButton.style.display=member?'block':'none';
+ $('authSwitch').style.display=(signup||memberLogin||admin)?'block':'none';
+ $('authSwitch').textContent=admin?'Voltar para cadastro':'Acesso administrativo';
+ const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.style.display=signup?'block':'none';
+ const signupButton=$('authMemberSignup');if(signupButton)signupButton.style.display='none';
  const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.style.display='none';
  $('authForgot').style.display=(memberLogin||admin)?'block':'none';
  $('authPassword').autocomplete=signup||adminSignup||memberFinish||adminFinish?'new-password':'current-password';
@@ -598,7 +598,7 @@ if n != 1: raise SystemExit("Não consegui atualizar a recuperação de senha.")
 # Connect the new email login, profile linking button, and password recovery flow.
 h = h.replace(
  "const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':authMode==='admin_signup'?'admin':'member'));",
- "const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='member'?'admin':'member'));\n  const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.addEventListener('click',()=>setAuthMode('member_login'));"
+ "const authSwitch=$('authSwitch');if(authSwitch)authSwitch.addEventListener('click',()=>setAuthMode(authMode==='admin'?'member_signup':'admin'));\n  const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.addEventListener('click',()=>setAuthMode('member_login'));"
 )
 h = h.replace(
  "const connectAdmin=$('adminConnectBtn');if(connectAdmin)connectAdmin.addEventListener('click',()=>{setAuthMode('admin_link');showAuthGate();});",
