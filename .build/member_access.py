@@ -469,24 +469,42 @@ function isValidEmailAddress(value){
  return /^[A-Z]{2,63}$/i.test(labels[labels.length-1]);
 }
 async function domainAcceptsEmail(domain){
- const lookup=async(type)=>{
+ const query=async(resolver,type)=>{
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000);
   try{
-   const url='https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(domain)+'&type='+type;
-   const response=await fetch(url,{headers:{accept:'application/dns-json'},signal:controller.signal,cache:'no-store'});
+   const url=resolver==='cloudflare'
+    ?'https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(domain)+'&type='+type
+    :'https://dns.google/resolve?name='+encodeURIComponent(domain)+'&type='+type;
+   const response=await fetch(url,{
+    headers:resolver==='cloudflare'?{accept:'application/dns-json'}:{},
+    signal:controller.signal,cache:'no-store'
+   });
    if(!response.ok)throw new Error('dns_unavailable');
    const result=await response.json();
    if(result.Status!==0&&result.Status!==3)throw new Error('dns_unavailable');
    return result;
   }finally{clearTimeout(timeout);}
  };
- const mx=await lookup('MX');
- const mxAnswers=(mx.Answer||[]).filter(record=>record.type===15);
- if(mxAnswers.some(record=>/^0\s+\.$/.test(String(record.data||'').trim())))return false;
- if(mxAnswers.some(record=>{const fields=String(record.data||'').trim().split(/\s+/);return fields.length>1&&fields.slice(1).join('')!=='.';}))return true;
- if(mxAnswers.length)return false;
- const [a,aaaa]=await Promise.all([lookup('A'),lookup('AAAA')]);
- return [...(a.Answer||[]),...(aaaa.Answer||[])].some(record=>record.type===1||record.type===28);
+ let authoritative=false,failures=0;
+ for(const resolver of ['cloudflare','google']){
+  try{
+   const mx=await query(resolver,'MX');
+   const records=(mx.Answer||[]).filter(record=>Number(record.type)===15);
+   const nullMx=records.some(record=>/^0\\s+\\.$/.test(String(record.data||'').trim()));
+   if(nullMx){authoritative=true;continue;}
+   const validMx=records.some(record=>{
+    const match=String(record.data||'').trim().match(/^\\d+\\s+(\\S+)\\.?$/);
+    const host=match?.[1]||'';
+    return Boolean(host&&host!=='.');
+   });
+   if(validMx)return true;
+   const [a,aaaa]=await Promise.all([query(resolver,'A'),query(resolver,'AAAA')]);
+   authoritative=true;
+   if([...(a.Answer||[]),...(aaaa.Answer||[])].some(record=>Number(record.type)===1||Number(record.type)===28))return true;
+  }catch(_){failures++;}
+ }
+ if(authoritative&&failures===0)return false;
+ throw new Error('dns_unavailable');
 }
 async function authSubmit(e){
  e.preventDefault();if(busy)return;
