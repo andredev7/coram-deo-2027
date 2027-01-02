@@ -48,7 +48,7 @@ if profile_anchor not in h:
 h = h.replace(profile_anchor, profile_controls, 1)
 
 admin_intro = '<div class="admin-intro"><h3>Gestão da comunidade</h3><p>Convide pessoas por e-mail, ajuste nomes e remova contas quando necessário. As alterações são protegidas no banco de dados.</p></div>'
-h = h.replace(admin_intro, '<div class="admin-intro"><h3>Gestão da comunidade</h3><p>Os participantes entram usando somente o nome. Aqui você pode conferir a lista, corrigir nomes e remover acessos. Cada nome é exclusivo.</p></div>', 1)
+h = h.replace(admin_intro, '<div class="admin-intro"><h3>Gestão da comunidade</h3><p>Os participantes entram usando somente o nome. Aqui você pode conferir a lista, corrigir nomes e remover acessos. Cada nome é exclusivo.</p></div><div class="admin-message" id="adminMessage" role="status" aria-live="polite"></div>', 1)
 invite_start = h.find('<div class="admin-invite-card">')
 members_head = h.find('<div class="admin-members-head">', invite_start)
 if invite_start >= 0 and members_head > invite_start:
@@ -227,7 +227,7 @@ async function requestPasswordReset(){
  else showAuthMessage('Enviamos um link de recuperação para o e-mail administrativo.','success');
 }
 
-function showAdminMessage(message,type='success'){$('adminMessage').textContent=message;$('adminMessage').className='admin-message show '+type;}
+function showAdminMessage(message,type='success'){const box=$('adminMessage');if(!box){console.error('Área de mensagens administrativas não encontrada:',message);return;}box.textContent=message;box.className='admin-message show '+type;}
 async function callAdmin(action,payload={}){
  const {data,error}=await supabase.functions.invoke('admin-invite-member',{body:{action,...payload}});
  if(error){let detail=error.message;try{const body=await error.context.json();detail=body.error||detail;}catch{}throw new Error(detail);}
