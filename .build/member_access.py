@@ -297,6 +297,7 @@ new_start = r"""async function startApp(){
    });
   }
   const memberSignupButton=$('authMemberSignup');if(memberSignupButton)memberSignupButton.addEventListener('click',()=>setAuthMode('member_signup'));
+  const memberLoginButton=$('authMemberLogin');if(memberLoginButton)memberLoginButton.addEventListener('click',()=>setAuthMode('member_login'));
   const firstAdmin=$('authFirstAdmin');if(firstAdmin)firstAdmin.addEventListener('click',()=>setAuthMode('admin_signup'));
   const forgot=$('authForgot');if(forgot)forgot.addEventListener('click',requestPasswordReset);
   const connectAdmin=$('adminConnectBtn');if(connectAdmin)connectAdmin.addEventListener('click',()=>{setAuthMode('admin_link');showAuthGate();});
